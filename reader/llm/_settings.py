@@ -1,0 +1,120 @@
+# [Layer 1 · LLM 模块 · 内部实现] 模型服务设置持久化。普通配置原子写入 settings.json，API Key 单独保存于 .env。
+import json
+import os
+from dataclasses import asdict
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from threading import Lock
+from typing import Any
+from urllib.parse import SplitResult, urlsplit
+
+from dotenv import dotenv_values, set_key
+
+from ._types import PublicSettings, Settings
+
+
+API_KEY_ENV: str = "BOOK_AGENT_API_KEY"
+
+
+def _text(values: dict[str, object], name: str, maximum: int) -> str:
+    value: object = values.get(name, "")
+    if not isinstance(value, str) or len(value) > maximum:
+        raise ValueError("设置字段格式不正确。")
+    return value.strip()
+
+
+def _validate_base_url(value: str) -> str:
+    # 远程模型必须使用 HTTPS。本机回环地址允许 HTTP，供本地模型和测试替身使用。
+    url: SplitResult = urlsplit(value)
+    if (
+        not url.hostname or url.username or url.password or url.query or url.fragment
+        or url.scheme not in {"http", "https"}
+        or (url.scheme == "http" and url.hostname not in {"localhost", "127.0.0.1", "::1"})
+    ):
+        raise ValueError("请输入 HTTPS 的模型 Base URL。本机模型服务可使用 HTTP。")
+    return value.rstrip("/")
+
+
+class SettingsFile:
+    """模型配置持久化管理器（Layer 1）。
+
+    普通偏好原子写入 data/settings.json，API Key 单独写入项目 .env，
+    并负责旧版 settings.json 内 Key 的自动迁移及切换 Base URL 时的凭据清理。
+    """
+
+    def __init__(self, root: Path, env_path: Path) -> None:
+        self.path: Path = root / "settings.json"  # 存放普通偏好设置的 JSON 文件路径
+        self.env_path: Path = env_path  # 单独存储 API Key 的 .env 文件路径
+        self._lock: Lock = Lock()  # 串行化读写与迁移，防止并发覆盖
+        self._migrate_legacy_key()
+
+    def load(self) -> Settings:
+        with self._lock:
+            return self._load()
+
+    def save(self, values: dict[str, object]) -> PublicSettings:
+        with self._lock:
+            old: Settings = self._load()
+            base_url: str = _validate_base_url(_text(values, "base_url", 1000))
+            model: str = _text(values, "model", 200)
+            key: str = _text(values, "api_key", 2000)
+            # 同一地址下，留空表示沿用旧 Key。勾选清除或切换地址时按本次输入处理。
+            if not key and not values.get("clear_key") and base_url == old.base_url:
+                key = old.api_key
+            if any(char in key for char in "\r\n"):
+                raise ValueError("API Key 格式不正确。")
+            settings: Settings = Settings(base_url, key, model)
+            previous_key: str = old.api_key
+            if base_url != old.base_url and previous_key:
+                # 切换地址时先清旧 Key，保存过程即使中断，新地址也不会配到旧地址的凭据。
+                self._write_key("")
+                previous_key = ""
+            preferences: dict[str, Any] = asdict(settings)
+            preferences.pop("api_key")
+            self._write_preferences(preferences)
+            if key != previous_key:
+                self._write_key(key)
+            return settings.public()
+
+    def _preferences(self) -> dict[str, Any]:
+        return json.loads(self.path.read_text()) if self.path.is_file() else {}
+
+    def _env_values(self) -> dict[str, str | None]:
+        if self.env_path.is_symlink() or (self.env_path.exists() and not self.env_path.is_file()):
+            raise ValueError("项目根目录的 .env 必须是普通文件。")
+        return dotenv_values(self.env_path, interpolate=False)
+
+    def _load(self) -> Settings:
+        key: str = self._env_values().get(API_KEY_ENV) or ""
+        preferences: dict[str, Any] = self._preferences()
+        return Settings(
+            base_url=preferences.get("base_url", Settings.base_url),
+            api_key=key,
+            model=preferences.get("model", Settings.model),
+        )
+
+    def _migrate_legacy_key(self) -> None:
+        # 兼容旧版把 Key 存在 settings.json 的情况。已经配置的 .env 优先。
+        preferences: dict[str, Any] = self._preferences()
+        if "api_key" not in preferences:
+            return
+        legacy: str | None = preferences.pop("api_key")
+        if legacy and API_KEY_ENV not in self._env_values():
+            self._write_key(legacy)
+        self._write_preferences(preferences)
+
+    def _write_key(self, key: str) -> None:
+        if self.env_path.exists():
+            self.env_path.chmod(0o600, follow_symlinks=False)
+        set_key(self.env_path, API_KEY_ENV, key)
+
+    def _write_preferences(self, values: dict[str, Any]) -> None:
+        # 在同一目录写完整临时文件，再原子替换正式文件，避免读到只写了一半的 JSON。
+        with NamedTemporaryFile(mode="w", dir=self.path.parent, delete=False) as temporary:
+            try:
+                json.dump(values, temporary, ensure_ascii=False)
+                temporary.flush()
+                os.fsync(temporary.fileno())
+                os.replace(temporary.name, self.path)
+            finally:
+                Path(temporary.name).unlink(missing_ok=True)

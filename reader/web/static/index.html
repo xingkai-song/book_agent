@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <!-- [Layer 4 · Web 接入层 · 浏览器前端] app.js 根据元素 ID 绑定事件，也会把接口返回的书架、章节和问答内容填进下方容器。 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>书伴</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <!-- 共有顶栏在两种视图中都保留。reader-tools 只在打开书籍时显示。 -->
+  <header class="topbar">
+    <button class="brand" id="home-button" type="button" aria-label="返回书架">
+      <span class="brand-mark" aria-hidden="true"></span><span>书伴</span>
+    </button>
+    <div id="reader-tools" class="reader-tools" hidden>
+      <button class="button quiet" id="toc-toggle" type="button" aria-expanded="true" aria-controls="toc">目录</button>
+      <span id="current-title"></span>
+      <button class="button quiet" id="ask-toggle" type="button" aria-expanded="true" aria-controls="assistant">问答</button>
+    </div>
+    <button class="button quiet settings-button" id="settings-button" type="button">设置</button>
+  </header>
+
+  <!-- 书架卡片动态插入 book-grid，两个上传按钮都触发同一个隐藏文件选择器。 -->
+  <main id="shelf" class="shelf">
+    <div class="shelf-header">
+      <div>
+        <h1>我的书架</h1>
+        <p id="shelf-count" class="muted">正在读取书架…</p>
+      </div>
+      <button class="button primary upload-button" data-upload type="button">上传 EPUB</button>
+    </div>
+    <p id="upload-status" class="feedback" role="status" hidden></p>
+    <section id="empty-shelf" class="empty-shelf" hidden>
+      <div class="book-shape" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h2>打开你的下一本书</h2>
+      <p>上传 EPUB 后，从书架打开正文。标记已读位置，即可从读过的内容里寻找答案。</p>
+      <button class="button primary" data-upload type="button">选择 EPUB 文件</button>
+    </section>
+    <div id="book-grid" class="book-grid"></div>
+    <input id="book-file" type="file" accept=".epub,application/epub+zip" hidden>
+  </main>
+
+  <!-- 阅读页依次是目录、正文和问答。窄屏可用遮罩关闭覆盖在正文上的抽屉。 -->
+  <main id="reader" class="reader" hidden>
+    <div id="drawer-scrim" class="drawer-scrim" hidden></div>
+    <aside id="toc" class="toc pane" aria-label="书籍目录">
+      <div class="pane-heading">
+        <h2>目录</h2>
+        <button class="button quiet" id="toc-close" type="button">收起</button>
+      </div>
+      <nav id="toc-list" class="toc-list" aria-label="章节"></nav>
+    </aside>
+
+    <!-- reading-tools 管当前标记和引用返回，chapter-scroll 是独立的正文滚动区域。 -->
+    <article class="reading" aria-labelledby="chapter-title">
+      <div class="reading-tools">
+        <div class="reading-location">
+          <button class="button secondary" id="return-to-reading" type="button" hidden>返回阅读位置</button>
+          <span id="read-position" class="muted"></span>
+        </div>
+        <button class="button secondary" id="mark-toggle" type="button" aria-pressed="false">标记已读位置</button>
+      </div>
+      <div id="chapter-scroll" class="chapter-scroll" tabindex="0" aria-label="正文">
+        <div class="chapter-inner">
+          <p id="chapter-number" class="chapter-number"></p>
+          <h1 id="chapter-title" class="chapter-title"></h1>
+          <p id="chapter-status" class="feedback" role="status" hidden></p>
+          <!-- 段落文字及其 start/end 坐标由 renderParagraphs 生成。 -->
+          <div id="chapter-text" class="chapter-text"></div>
+          <nav class="chapter-nav" aria-label="切换章节">
+            <button id="previous-chapter" class="button secondary" type="button">上一章</button>
+            <button id="next-chapter" class="button secondary" type="button">下一章</button>
+          </nav>
+        </div>
+      </div>
+    </article>
+
+    <!-- renderIndex 更新索引进度，renderResult 更新等待提示、答案与证据。 -->
+    <aside id="assistant" class="assistant pane" aria-label="伴读问答">
+      <div class="pane-heading">
+        <h2>伴读问答</h2>
+        <div class="pane-actions">
+          <button class="button quiet" id="ask-reset" type="button" hidden>新对话</button>
+          <button class="button quiet" id="ask-close" type="button">收起</button>
+        </div>
+      </div>
+      <div id="index-status" class="index-status" hidden></div>
+      <div id="ask-result" class="ask-result" aria-live="polite"></div>
+      <form id="ask-form" class="ask-form">
+        <label class="visually-hidden" for="question">提问</label>
+        <span id="ask-keyboard-hint" class="visually-hidden">回车发送，Shift+Enter 换行。</span>
+        <div class="ask-composer">
+          <textarea id="question" placeholder="输入你想问的…" rows="2" maxlength="600" aria-describedby="ask-hint ask-keyboard-hint"></textarea>
+          <button id="ask-submit" class="button primary ask-send" type="submit" title="回车发送，Shift+Enter 换行">
+            <span id="ask-submit-label">提问</span>
+            <span class="ask-send-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+        <span id="ask-hint" class="muted"></span>
+      </form>
+    </aside>
+  </main>
+
+  <!-- 原生的模态设置弹窗由 app.js 调用 showModal。已保存的 Key 只以占位提示表示。 -->
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form" class="settings-form">
+      <div class="pane-heading">
+        <h2 id="settings-title">模型设置</h2>
+        <button class="button quiet" id="settings-close" type="button">关闭</button>
+      </div>
+      <div class="settings-fields">
+        <p class="muted">配置 OpenAI 兼容模型接口。提问时，选中的已读原文和当前对话历史会发送给此模型服务。</p>
+        <label>Base URL<input id="base-url" type="url" placeholder="https://api.openai.com/v1" required></label>
+        <label>模型名<input id="model-name" type="text" maxlength="200" placeholder="服务商提供的模型 ID"></label>
+        <label>API Key<input id="api-key" type="password" maxlength="2000" autocomplete="off"></label>
+        <label class="check-row" id="clear-key-row" hidden><input id="clear-key" type="checkbox">清除已保存的 API Key</label>
+        <p id="settings-status" class="feedback" role="status" hidden></p>
+        <button class="button primary" type="submit">保存设置</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="notice" class="notice" role="status" hidden></div>
+</body>
+</html>

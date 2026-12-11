@@ -1,0 +1,10 @@
+/.env
+/.venv/
+/data/
+/models/
+/books_example/
+/伴读研究论文/
+/.scratch/reading-evaluation/eval_store/
+__pycache__/
+*.py[cod]
+.DS_Store

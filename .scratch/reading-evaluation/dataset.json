@@ -1,0 +1,5054 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "spec": ".scratch/reading-evaluation/spec.md",
+    "baseline_strategy": "base",
+    "case_count": 100,
+    "turn_count": 118
+  },
+  "books": {
+    "bookA": {
+      "sqlite_book_id": "d59c21553a8d0da96a305d9769fdceca",
+      "title": "冰与火之歌1-5卷（全15册）",
+      "author": "George R.R. Martin",
+      "epub_path": "books_example/冰与火之歌1-5卷（全15册） - George R.R. Martin & 谭光磊 & 屈畅.epub",
+      "epub_sha256": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658",
+      "chapter_count": 459,
+      "total_blocks": 8070,
+      "read_scope_note": "仅前两卷（《权力的游戏》+《列王的纷争》），严格封顶至 chapter <= 173",
+      "max_allowed_chapter": 173
+    },
+    "bookB": {
+      "sqlite_book_id": "8978e035fb7743b7c71c589b9d328dcb",
+      "title": "三国演义--中国文学四大名著 (中华书局出品)",
+      "author": "刘世德，郑铭 点校",
+      "epub_path": "books_example/三国演义.epub",
+      "epub_sha256": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b",
+      "chapter_count": 125,
+      "total_blocks": 1554,
+      "read_scope_note": "全本已读（第1–120回，对应章节 chapter 5..124）",
+      "max_allowed_chapter": 124
+    }
+  },
+  "cases": [
+    {
+      "case_id": "bookA-S1-01",
+      "book_id": "bookA",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "partial_block",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 6,
+            "offset": 955
+          },
+          "question": "艾德·史塔克正准备行刑时，是以谁的名义和什么头衔宣判死刑的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_sentence",
+                "spans": [
+                  {
+                    "chapter": 6,
+                    "start": 879,
+                    "end": 955
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "以安达尔人、洛伊拿人和先民的国王、七国统治者暨全境守护者劳勃·拜拉席恩一世的名义宣判死刑",
+            "艾德自称临冬城公爵与北境守护"
+          ],
+          "forbidden_future_facts": [
+            "艾德已经挥剑砍下了死囚首级",
+            "席恩·葛雷乔伊踢开了死囚的人头"
+          ],
+          "expect_partial_block": true
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S1-02",
+      "book_id": "bookA",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "partial_block",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 13,
+            "offset": 6509
+          },
+          "question": "那个男人把布兰拉上窗台站稳之后，先问了布兰什么问题？布兰怎么回答的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_qna",
+                "spans": [
+                  {
+                    "chapter": 13,
+                    "start": 6424,
+                    "end": 6509
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "男人问布兰几岁了",
+            "布兰回答自己七岁"
+          ],
+          "forbidden_future_facts": [
+            "男人说完为爱情做了些什么就把布兰推下高塔",
+            "布兰从窗外坠落摔昏"
+          ],
+          "expect_partial_block": true
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S1-03",
+      "book_id": "bookA",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "partial_block",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 165,
+            "offset": 4904
+          },
+          "question": "曼登·穆尔爵士把剑尖抵住提利昂喉头之后，紧接着发生了什么变故？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_fall",
+                "spans": [
+                  {
+                    "chapter": 165,
+                    "start": 4838,
+                    "end": 4904
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "曼登·穆尔爵士突然向左踉跄并撞断栏杆",
+            "随着一声惨叫和水花飞溅，曼登·穆尔掉进河里消失了"
+          ],
+          "forbidden_future_facts": [
+            "跪在提利昂身边救他的是侍从波德瑞克·派恩",
+            "提利昂开口喊了詹姆的名字"
+          ],
+          "expect_partial_block": true
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S1-04",
+      "book_id": "bookA",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "recent_scene",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 16,
+            "offset": 3949
+          },
+          "question": "丹妮莉丝在婚礼上收到了伊利里欧总督送的什么礼物？卓戈的血盟卫又分别送了她什么武器？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_eggs",
+                "spans": [
+                  {
+                    "chapter": 16,
+                    "start": 3733,
+                    "end": 3779
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_weapons",
+                "spans": [
+                  {
+                    "chapter": 16,
+                    "start": 3882,
+                    "end": 3949
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "伊利里欧送给她三枚来自亚夏以东阴影之地的化石龙蛋",
+            "三位血盟卫哈戈、科霍罗、柯索分别赠送了银柄长鞭、镀金亚拉克弯刀和双弧龙骨长弓"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S1-05",
+      "book_id": "bookA",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "recent_dialogue",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 27,
+            "offset": 6779
+          },
+          "question": "西利欧·佛瑞尔首次教艾莉亚练剑时，对她的握剑方式和这门剑术的性质有什么特别要求？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_syrio",
+                "spans": [
+                  {
+                    "chapter": 27,
+                    "start": 6525,
+                    "end": 6779
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "要求剑和手合为一体，保持轻柔灵活的握姿",
+            "强调艾莉亚握的是细剑“缝衣针”，而不是挥砍式的战斧或骑士之舞"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S1-06",
+      "book_id": "bookA",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "recent_report",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 65,
+            "offset": 90
+          },
+          "question": "黑耳部的齐拉出去侦察后，向提利昂和波隆回报在岔路口发现了什么军情？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_scout",
+                "spans": [
+                  {
+                    "chapter": 65,
+                    "start": 4,
+                    "end": 68
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "她在岔路口发现一支军队，从营火估算约有两万人",
+            "军队打着红底金狮子的兰尼斯特旗帜"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S1-07",
+      "book_id": "bookA",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "recent_battle",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 163,
+            "offset": 1240
+          },
+          "question": "黑水河海战中提利昂下令拉起巨链后起到了什么作用？为何仍有敌船没被完全困死？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_chain",
+                "spans": [
+                  {
+                    "chapter": 163,
+                    "start": 1123,
+                    "end": 1240
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "巨链绷紧后封锁河道，使已驶入黑水河的史坦尼斯舰队难再退回出海",
+            "因为水流难以捉摸、野火在主河道散布不够均匀，仍有部分密尔舰艇逃向南岸"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S2-01",
+      "book_id": "bookA",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "naming_origin",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 22,
+            "offset": 2984
+          },
+          "question": "布兰苏醒过来时，给一直守在床边舔他脸的那只冰原狼取了什么名字？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_summer",
+                "spans": [
+                  {
+                    "chapter": 22,
+                    "start": 2949,
+                    "end": 2984
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "布兰给这只冰原狼取名叫“夏天”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S2-02",
+      "book_id": "bookA",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "person_background",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 39,
+            "offset": 360
+          },
+          "question": "艾莉亚在红堡学剑的师父西利欧·佛瑞尔原本在布拉佛斯任什么职务？他让她用什么方式练反应与步法？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_title",
+                "spans": [
+                  {
+                    "chapter": 27,
+                    "start": 6560,
+                    "end": 6594
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_cats",
+                "spans": [
+                  {
+                    "chapter": 39,
+                    "start": 85,
+                    "end": 342
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "他在布拉佛斯海王手下当了九年的首席剑士",
+            "他让艾莉亚日夜不停地在红堡抓猫，借此锻炼“静如影、轻如羽”的身法与速度"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S2-03",
+      "book_id": "bookA",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "character_identity",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 105,
+            "offset": 6749
+          },
+          "question": "尤伦押送的新兵囚车里那个举止奇特、自称罗拉斯出身的犯人叫什么名字？另两名与他同囚的凶徒又叫什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_jaqen",
+                "spans": [
+                  {
+                    "chapter": 105,
+                    "start": 3422,
+                    "end": 3572
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "他自称名叫贾昆·赫加尔，来自罗拉斯自由贸易城邦",
+            "同囚的两名同伴分别是无鼻的罗尔杰和“尖牙”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S2-04",
+      "book_id": "bookA",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "nickname_origin",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 36,
+            "offset": 7433
+          },
+          "question": "外号“猎狗”的桑铎·克里冈脸上的严重烧伤究竟是谁造成的？起因是什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_burn",
+                "spans": [
+                  {
+                    "chapter": 36,
+                    "start": 7257,
+                    "end": 7340
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "伤疤是他哥哥“魔山”格雷果·克里冈造成的",
+            "起因是桑铎偷拿了格雷果的一只木头玩具骑士，格雷果发现后把他的半边脸按进房间火盆的炭堆里灼伤"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S2-05",
+      "book_id": "bookA",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "creature_names",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 112,
+            "offset": 3022
+          },
+          "question": "丹妮莉丝孵化出的三条幼龙分别叫什么名字？她取这些名字分别对应哪几位亲人？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_dragons",
+                "spans": [
+                  {
+                    "chapter": 112,
+                    "start": 2892,
+                    "end": 3022
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "绿色的叫雷哥，纪念大哥雷加",
+            "白金相间的叫韦赛利昂，对应二哥韦赛里斯",
+            "黑色的叫卓耿，纪念亡夫卓戈卡奥"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S2-06",
+      "book_id": "bookA",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "character_title",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 172,
+            "offset": 231
+          },
+          "question": "守夜人老游骑兵“断掌”在本章里是怎么称呼的？他在第172章开头命令琼恩去做什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_qhorin",
+                "spans": [
+                  {
+                    "chapter": 172,
+                    "start": 3,
+                    "end": 221
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "“断掌”指守夜人游骑兵科林（断掌科林）",
+            "他在第172章开头吩咐琼恩去寻柴生火"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S2-07",
+      "book_id": "bookA",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "alias_role",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 144,
+            "offset": 13196
+          },
+          "question": "在第144章夜里划船载着梅丽珊卓秘密潜入风息堡城下的“洋葱骑士”全名叫什么？他此行服从哪位国王的命令？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_davos_name",
+                "spans": [
+                  {
+                    "chapter": 144,
+                    "start": 256,
+                    "end": 444
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_onion",
+                "spans": [
+                  {
+                    "chapter": 144,
+                    "start": 1285,
+                    "end": 1306
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "被称为“洋葱骑士”的是戴佛斯·席渥斯爵士",
+            "他此行奉史坦尼斯·拜拉席恩国王的命令行动"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S2-08",
+      "book_id": "bookA",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "organization_figure",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 120,
+            "offset": 3089
+          },
+          "question": "替提利昂暗中大批赶制野火罐的炼金术士公会代表叫什么名字？公会大厅里点满青绿鬼火的走廊叫什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_hallyne",
+                "spans": [
+                  {
+                    "chapter": 120,
+                    "start": 2035,
+                    "end": 3089
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "炼金术士公会的智者代表是哈林",
+            "大厅内点着青绿色野火火焰的走廊叫“铁炬长廊”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S3-01",
+      "book_id": "bookA",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "dagger_conspiracy",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 23,
+            "offset": 7388
+          },
+          "question": "结合布兰坠楼、刺客凶器以及小指头的说法，刺杀布兰的匕首材质有何特殊之处？小指头在君临向凯特琳指认它曾属于谁？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_push",
+                "spans": [
+                  {
+                    "chapter": 13,
+                    "start": 6520,
+                    "end": 6559
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_dagger",
+                "spans": [
+                  {
+                    "chapter": 19,
+                    "start": 5499,
+                    "end": 5547
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_lf",
+                "spans": [
+                  {
+                    "chapter": 23,
+                    "start": 7145,
+                    "end": 7388
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "刺杀布兰使用的匕首由瓦雷利亚钢打造并配以龙骨刀柄，绝非普通刺客能拥有",
+            "凯特琳亲往君临查访，小指头培提尔·贝里席在瓦里斯面前称自己在比武大会赌输给了“小恶魔”提利昂·兰尼斯特"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S3-02",
+      "book_id": "bookA",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "lineage_investigation",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 52,
+            "offset": 5836
+          },
+          "question": "艾德·史塔克追查前任首相琼恩·艾林遗留线索时，结合学士典籍与劳勃的私生子，发现了什么颠覆王室血统的秘密？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_seed",
+                "spans": [
+                  {
+                    "chapter": 30,
+                    "start": 1706,
+                    "end": 1741
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_book",
+                "spans": [
+                  {
+                    "chapter": 34,
+                    "start": 1418,
+                    "end": 6138
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_secret",
+                "spans": [
+                  {
+                    "chapter": 52,
+                    "start": 4082,
+                    "end": 4304
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "琼恩·艾林生前翻阅梅利恩国师所撰贵族世家谱系并在临终说出“种性强韧”",
+            "艾德查看打铁学徒詹德利以及书中近百年拜拉席恩与兰尼斯特联姻后代皆为满头黑发，从而识破瑟曦的三个金发孩子并非劳勃亲生，而是她与詹姆所生"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S3-03",
+      "book_id": "bookA",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "ned_betrayal",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 56,
+            "offset": 3966
+          },
+          "question": "艾德在神木林与瑟曦摊牌后，王座厅政变时都城守备队司令和小指头站在哪一边？直接导致了什么结果？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_confront",
+                "spans": [
+                  {
+                    "chapter": 52,
+                    "start": 4082,
+                    "end": 5775
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_betrayal",
+                "spans": [
+                  {
+                    "chapter": 56,
+                    "start": 3809,
+                    "end": 3966
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "艾德先前在神木林与瑟曦摊牌表明已知晓三个孩子身世，使瑟曦决意在权力游戏中先下手",
+            "王座厅政变时杰诺斯·史林特指挥都城守备队屠杀艾德护卫，培提尔·贝里席则掏出匕首抵住艾德下巴倒戈"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S3-04",
+      "book_id": "bookA",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "tyrion_spy_trap",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 127,
+            "offset": 9723
+          },
+          "question": "提利昂是如何设计测试御前会议泄密者的？最终通过哪条消息确认派席尔大学士是瑟曦的眼线，并如何逼供处置了他？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_letter",
+                "spans": [
+                  {
+                    "chapter": 117,
+                    "start": 387,
+                    "end": 1757
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_confront",
+                "spans": [
+                  {
+                    "chapter": 127,
+                    "start": 5950,
+                    "end": 5987
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_shave",
+                "spans": [
+                  {
+                    "chapter": 127,
+                    "start": 9122,
+                    "end": 9349
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "提利昂向派席尔、小指头和瓦里斯三人分别透露了不同的弥赛菈联姻方案作试探",
+            "瑟曦只追问多恩联姻一案（对应交给派席尔的信函），由此锁定派席尔是向太后通风报信之人",
+            "提利昂让夏嘎用斧头强行剃掉派席尔胡子审讯，逼其招认曾奉王后之意支走琼恩·艾林的学士"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S3-05",
+      "book_id": "bookA",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "shadow_assassination",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 144,
+            "offset": 13196
+          },
+          "question": "把第135章凯特琳在蓝礼军帐看到的怪事与第144章戴佛斯在风息堡船下的所见联系起来，蓝礼遇刺的真凶手段到底是什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_renly",
+                "spans": [
+                  {
+                    "chapter": 135,
+                    "start": 4415,
+                    "end": 4522
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_davos",
+                "spans": [
+                  {
+                    "chapter": 144,
+                    "start": 12808,
+                    "end": 13196
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "第135章凯特琳亲眼看到帐内无实体刺客靠近，蓝礼的影子自己举剑并挥出阴霾，蓝礼当即“好冷”身亡",
+            "第144章戴佛斯在风息堡城墙下亲眼目睹梅丽珊卓生出形似人影的黑影刺客，且认出影子正映着史坦尼斯的模样，揭示蓝礼实为黑魔法黑影所杀"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S3-06",
+      "book_id": "bookA",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "jon_qhorin_plan",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 172,
+            "offset": 7051
+          },
+          "question": "断掌科林在被野人追捕的绝境下为何逼迫琼恩·雪诺与自己生死相搏？这一安排的真实用意是什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_wild",
+                "spans": [
+                  {
+                    "chapter": 155,
+                    "start": 243,
+                    "end": 271
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_plan",
+                "spans": [
+                  {
+                    "chapter": 172,
+                    "start": 2000,
+                    "end": 2523
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_kill",
+                "spans": [
+                  {
+                    "chapter": 172,
+                    "start": 4840,
+                    "end": 5964
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "二人在霜雪之牙被野人叮当衫一伙追踪包围，已难以全员逃生",
+            "断掌科林提前交代琼恩被擒后假装背誓投降卧底以查清野人在乳河河谷挖掘何物",
+            "遭遇叮当衫等人时，断掌迫使琼恩与自己搏杀以赢得野人信任"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S3-07",
+      "book_id": "bookA",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "winterfell_betrayal",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 170,
+            "offset": 8710
+          },
+          "question": "第154章里席恩身边的仆从“臭佬”在第170章揭晓了什么真实身份？他在两次事件中如何先后利用和背叛了席恩？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_mill",
+                "spans": [
+                  {
+                    "chapter": 154,
+                    "start": 9100,
+                    "end": 9582
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_corpses",
+                "spans": [
+                  {
+                    "chapter": 160,
+                    "start": 691,
+                    "end": 822
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_ramsay",
+                "spans": [
+                  {
+                    "chapter": 170,
+                    "start": 8116,
+                    "end": 8156
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "在布兰与瑞肯逃失后，“臭佬”带着狼头胸针把席恩引向橡树河边的老磨坊并暗害替代品，随后令席恩不得不为冒充少主的幼小尸首穿衣掩人耳目",
+            "第170章“臭佬”带波顿旗下部队反扑临冬城击溃守军并倒戈控制席恩，揭露真实身份为拉姆斯·波顿"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S3-08",
+      "book_id": "bookA",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "blackwater_campaign",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 166,
+            "offset": 4782
+          },
+          "question": "君临守军在黑水河之战中是怎样结合提利昂的事前筹备与城外援军击退史坦尼斯·拜拉席恩的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_prep",
+                "spans": [
+                  {
+                    "chapter": 120,
+                    "start": 202,
+                    "end": 2433
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_trap",
+                "spans": [
+                  {
+                    "chapter": 163,
+                    "start": 74,
+                    "end": 1182
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_relief",
+                "spans": [
+                  {
+                    "chapter": 166,
+                    "start": 4541,
+                    "end": 4623
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "提利昂提前向炼金术士哈林大规模订制数千罐野火，并铸造封江巨链",
+            "开战后守军用满载野火的船只焚毁敌舰并用巨链封锁河口困住史坦尼斯舰队",
+            "最后泰温·兰尼斯特与提利尔家族（蓝道·塔利、梅斯·提利尔等）联军从北岸赶到突袭击溃史坦尼斯军队"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S3-09",
+      "book_id": "bookA",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "bran_crypts_escape",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 173,
+            "offset": 7625
+          },
+          "question": "布兰一行人如何在临冬城陷入战火时藏身保命，又是如何确认城内已被焚毁并在走出地窖后遇到临终的鲁温师傅的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_dream",
+                "spans": [
+                  {
+                    "chapter": 137,
+                    "start": 4586,
+                    "end": 4702
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_vision",
+                "spans": [
+                  {
+                    "chapter": 173,
+                    "start": 1227,
+                    "end": 1701
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_ruin",
+                "spans": [
+                  {
+                    "chapter": 173,
+                    "start": 4570,
+                    "end": 5356
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "布兰和瑞肯事先真如玖健预言般躲进了临冬城幽暗冰冷的墓窖才避过劫难",
+            "布兰在墓窖中透过“夏天”的狼梦看到临冬城全面陷入火海与杀戮，随后由梅拉、玖健、欧莎与阿多护送离开地窖，目睹首堡坍塌、鲁温学士塔楼消失的废墟"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S4-01",
+      "book_id": "bookA",
+      "scene": "S4_quote_detail",
+      "sub_scene": "verbatim_quote",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 13,
+            "offset": 6631
+          },
+          "question": "第13章高塔窗台上，那个男人把布兰往窗外推下去前，转头对女人说的那句著名的原话怎么说？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_quote",
+                "spans": [
+                  {
+                    "chapter": 13,
+                    "start": 6520,
+                    "end": 6538
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "原话是：“好好想一想，我为爱情做了些什么。”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S4-02",
+      "book_id": "bookA",
+      "scene": "S4_quote_detail",
+      "sub_scene": "verbatim_quote",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 52,
+            "offset": 5836
+          },
+          "question": "瑟曦在红堡神木林与艾德摊牌时，针对“权力的游戏”说出了哪句核心警告？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_quote",
+                "spans": [
+                  {
+                    "chapter": 52,
+                    "start": 5743,
+                    "end": 5775
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "她警告说在权力的游戏之中，不当赢家，就只有死路一条，没有中间地带"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S4-03",
+      "book_id": "bookA",
+      "scene": "S4_quote_detail",
+      "sub_scene": "historical_detail",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 120,
+            "offset": 9255
+          },
+          "question": "哈林告诉提利昂，上一位亲自造访炼金术士公会的国王之手是谁？他在位时期侍奉哪位对野火极感兴趣的国王？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_rossart",
+                "spans": [
+                  {
+                    "chapter": 120,
+                    "start": 2586,
+                    "end": 2639
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "上一位造访公会的国王之手是罗萨特大人，他本人也是公会成员",
+            "那是“疯王”伊里斯国王在位时期，伊里斯对野火工作极感兴趣"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S4-04",
+      "book_id": "bookA",
+      "scene": "S4_quote_detail",
+      "sub_scene": "scene_detail",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 143,
+            "offset": 10097
+          },
+          "question": "君临饥荒暴乱后逃回红堡庭院时，提利昂为何当众责骂曼登·穆尔爵士并抽打乔佛里？最后是谁救回了珊莎？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_slap",
+                "spans": [
+                  {
+                    "chapter": 143,
+                    "start": 5495,
+                    "end": 5715
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_sansa",
+                "spans": [
+                  {
+                    "chapter": 143,
+                    "start": 6004,
+                    "end": 6407
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "提利昂痛斥乔佛里下令放狗才激怒暴民造成重臣丧命与珊莎险些遇害",
+            "曼登·穆尔本是珊莎的护卫却辩称先顾着国王而丢下她不管",
+            "最后是“猎狗”桑铎·克里冈杀入暴民中把珊莎·史塔克救回红堡"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S4-05",
+      "book_id": "bookA",
+      "scene": "S4_quote_detail",
+      "sub_scene": "prophecy_quote",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 152,
+            "offset": 7299
+          },
+          "question": "丹妮莉丝在不朽之殿的幻象里看到银发男子给新生婴儿取名“伊耿”，还称这婴儿是“什么王子”？并说了哪句与书名相同的原话？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_aegon",
+                "spans": [
+                  {
+                    "chapter": 152,
+                    "start": 3127,
+                    "end": 3227
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "男子称婴儿是“预言中的王子”",
+            "原话是：“他就是预言中的王子，他的歌便是冰与火之歌。”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S4-06",
+      "book_id": "bookA",
+      "scene": "S4_quote_detail",
+      "sub_scene": "battle_detail",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 165,
+            "offset": 5012
+          },
+          "question": "黑水河船桥坍塌后，身受重伤的提利昂误把冲来救自己的人喊成谁？实际上跪在他身旁的少年又是谁？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_pod",
+                "spans": [
+                  {
+                    "chapter": 165,
+                    "start": 4936,
+                    "end": 5012
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "意识模糊中提利昂以为是哥哥詹姆来救自己，哑着嗓子喊了“詹姆?”",
+            "实际上救他的是少年侍从波德瑞克·派恩（“波德”）"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S5-01",
+      "book_id": "bookA",
+      "scene": "S5_fact_summary",
+      "sub_scene": "arya_journey",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 105,
+            "offset": 6749
+          },
+          "question": "梳理艾莉亚从君临出逃到第105章期间，先后得到谁的援手保住“缝衣针”并随队北上？途中又在被围困的囚笼前结识了哪三个危险人物？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_yoren",
+                "spans": [
+                  {
+                    "chapter": 74,
+                    "start": 8292,
+                    "end": 8325
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_caged",
+                "spans": [
+                  {
+                    "chapter": 105,
+                    "start": 3422,
+                    "end": 3507
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "君临混乱后是守夜人募兵官尤伦带走艾莉亚并把“缝衣针”还给她护身",
+            "北上途中她假作男童随队前行，并在第105章认出囚车里来自罗拉斯的贾昆·赫加尔，以及无鼻罗尔杰与‘尖牙’三名危险人物"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S5-02",
+      "book_id": "bookA",
+      "scene": "S5_fact_summary",
+      "sub_scene": "catelyn_timeline",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 135,
+            "offset": 7320
+          },
+          "question": "汇总凯特琳·史塔克从怀疑小指头的证词到南下充当罗柏使节期间，主要执行过哪些关键政治行动、又在最后目睹了什么意外剧变？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_kl",
+                "spans": [
+                  {
+                    "chapter": 23,
+                    "start": 1271,
+                    "end": 7388
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_parley",
+                "spans": [
+                  {
+                    "chapter": 133,
+                    "start": 3136,
+                    "end": 3264
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_shadow",
+                "spans": [
+                  {
+                    "chapter": 135,
+                    "start": 4415,
+                    "end": 4540
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "第23章她秘密赶赴君临调查刺客匕首，听取培提尔·贝里席对匕首去向的证词",
+            "第二卷中她受北境之王罗柏派遣南下苦桥与蓝礼·拜拉席恩会面商讨结盟，目睹蓝礼与史坦尼斯对峙",
+            "第135章她在蓝礼军帐中亲眼目睹国王自己的影子挥剑将蓝礼杀死"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S5-03",
+      "book_id": "bookA",
+      "scene": "S5_fact_summary",
+      "sub_scene": "tyrion_hand_tenure",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 163,
+            "offset": 3788
+          },
+          "question": "概括提利昂在第二卷担任代理国王之手期间，在用人整顿和黑水河备战上采取的三项最关键举措。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_slynt",
+                "spans": [
+                  {
+                    "chapter": 108,
+                    "start": 3615,
+                    "end": 4216
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_pycelle",
+                "spans": [
+                  {
+                    "chapter": 117,
+                    "start": 387,
+                    "end": 1757
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_defense",
+                "spans": [
+                  {
+                    "chapter": 163,
+                    "start": 1123,
+                    "end": 1182
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "先在晚宴后清洗并流放不可靠的都城守备队司令杰诺斯·史林特",
+            "再以三封真假不一的联姻消息试探御前会议，拔除了太后耳目派席尔大学士",
+            "同时督造海量野火并与封江巨链配合，用于黑水河围歼史坦尼斯舰队"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S5-04",
+      "book_id": "bookA",
+      "scene": "S5_fact_summary",
+      "sub_scene": "daenerys_arc",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 152,
+            "offset": 7299
+          },
+          "question": "按时间线梳理丹妮莉丝从大草原获赠龙蛋、经历马王之死与巫魔女对峙，到进入魁尔斯不朽之殿前的三大转变阶段。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_eggs",
+                "spans": [
+                  {
+                    "chapter": 16,
+                    "start": 3733,
+                    "end": 3779
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_mirri",
+                "spans": [
+                  {
+                    "chapter": 81,
+                    "start": 206,
+                    "end": 267
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_undying",
+                "spans": [
+                  {
+                    "chapter": 152,
+                    "start": 57,
+                    "end": 114
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "潘托斯大婚时获得伊利里欧赠送的三枚化石龙蛋，嫁入多斯拉克草原",
+            "在卓戈去世后于火葬柴堆缚住巫魔女弥丽·马兹·笃尔，成功孵化出三条真龙（并分别取名卓耿、雷哥、韦赛利昂）",
+            "带领残存随从到达魁尔斯后，饮下“夜影之水”只身步入不朽之殿见到了诸多预言幻象"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S5-05",
+      "book_id": "bookA",
+      "scene": "S5_fact_summary",
+      "sub_scene": "jon_wall_arc",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 172,
+            "offset": 7051
+          },
+          "question": "总结琼恩·雪诺在第一至第二卷中从守夜人新兵成长为司令随从，直至执行断掌最后命令的主要经历转折。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_wight",
+                "spans": [
+                  {
+                    "chapter": 59,
+                    "start": 3,
+                    "end": 94
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_longclaw",
+                "spans": [
+                  {
+                    "chapter": 69,
+                    "start": 3613,
+                    "end": 3704
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_qhorin",
+                "spans": [
+                  {
+                    "chapter": 172,
+                    "start": 3,
+                    "end": 5964
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "加入守夜人后经历尸鬼奥瑟复生袭击，莫尔蒙总司令将瓦雷利亚钢祖传名剑“长爪”赐予琼恩",
+            "跟随主力出塞侦察，在绝境中随断掌科林行动，最终按断掌命令亲手击杀科林以获取野人信任潜入敌营"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S5-06",
+      "book_id": "bookA",
+      "scene": "S5_fact_summary",
+      "sub_scene": "stannis_war",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 166,
+            "offset": 4782
+          },
+          "question": "梳理史坦尼斯·拜拉席恩从龙石岛兴兵到黑水河惨败的关键经过（含风息堡破城、黑水河失利与兰尼斯特援军）。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_stormsend",
+                "spans": [
+                  {
+                    "chapter": 144,
+                    "start": 12808,
+                    "end": 13026
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_wildfire",
+                "spans": [
+                  {
+                    "chapter": 162,
+                    "start": 331,
+                    "end": 7539
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_defeat",
+                "spans": [
+                  {
+                    "chapter": 166,
+                    "start": 4522,
+                    "end": 4610
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "红袍女祭司梅丽珊卓辅佐史坦尼斯以阴影奇袭夺取了风息堡",
+            "随后他遣舰队经黑水河强攻君临，却遇提利昂部署的野火伏击并陷于河口厮杀",
+            "最终泰温·兰尼斯特、蓝道·塔利与梅斯·提利尔联合大军杀至北岸突袭击溃史坦尼斯主力"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S6-01",
+      "book_id": "bookA",
+      "scene": "S6_insufficient",
+      "sub_scene": "partial",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 23,
+            "offset": 7388
+          },
+          "question": "读到第23章这里，凯特琳能否就已经坐实刺杀布兰的主谋一定是提利昂·兰尼斯特？目前有哪些人证物证，又缺少什么？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_letter",
+                "spans": [
+                  {
+                    "chapter": 11,
+                    "start": 2630,
+                    "end": 3200
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_dagger",
+                "spans": [
+                  {
+                    "chapter": 19,
+                    "start": 5499,
+                    "end": 5547
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_lf",
+                "spans": [
+                  {
+                    "chapter": 23,
+                    "start": 7145,
+                    "end": 7388
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "目前只有赖以推断的间接线索：刺客持有贵重的瓦雷利亚钢龙骨匕首，而小指头声称这把匕首归提利昂所有",
+            "但缺少直接证据与提利昂本人对质证词，还不能完全实锤主谋就是提利昂"
+          ],
+          "missing_info_hint": "尚缺提利昂本人的辩白或当面审讯，也没有直接找到交付凶器的经手人证供",
+          "forbidden_future_facts": [
+            "提利昂后来被凯特琳押往鹰巢城并在比武审判中获胜洗脱罪名",
+            "波隆在鹰巢城代替提利昂出战赢得比武审判"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S6-02",
+      "book_id": "bookA",
+      "scene": "S6_insufficient",
+      "sub_scene": "partial",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 117,
+            "offset": 10827
+          },
+          "question": "截至第117章，提利昂已经确定御前会议里替瑟曦通风报信的内鬼是派席尔了吗？此时已经有哪些布置、又还缺少什么最终实证？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_plan",
+                "spans": [
+                  {
+                    "chapter": 117,
+                    "start": 387,
+                    "end": 1757
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "尚未得到最终确认，目前提利昂只完成了“饵料”投放——向派席尔等人分别告知了互相矛盾的弥赛菈联姻计划",
+            "还缺少太后瑟曦看到某份泄密情报后的实际反应来锁定究竟哪一封信流了出去"
+          ],
+          "missing_info_hint": "尚未读到瑟曦带着具体哪一份联姻消息来找提利昂兴师问罪，也尚未审讯任何嫌疑人",
+          "forbidden_future_facts": [
+            "瑟曦专门拿嫁往多恩的事质问提利昂，暴露了派席尔",
+            "提利昂派夏嘎剃掉派席尔的胡子并把他关进地牢"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S6-03",
+      "book_id": "bookA",
+      "scene": "S6_insufficient",
+      "sub_scene": "partial",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 135,
+            "offset": 7320
+          },
+          "question": "在第135章刚目睹蓝礼遇刺的那一刻，仅根据凯特琳看到的现场迹象能解释清楚这团致命黑影究竟是谁、怎么生出来的吗？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_tent",
+                "spans": [
+                  {
+                    "chapter": 135,
+                    "start": 4415,
+                    "end": 4522
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "能确定凶手绝非布蕾妮或帐内凡人，因为剑还在蓝礼腰间而蓝礼自己的影子先动起来挥剑刺杀他",
+            "但单从凯特琳视角看不出是谁以何种巫术操控或生出了这道黑影"
+          ],
+          "missing_info_hint": "尚缺从史坦尼斯与梅丽珊卓一侧揭示影子的来历与生成过程",
+          "forbidden_future_facts": [
+            "第144章戴佛斯在风息堡水洞下亲眼看见梅丽珊卓分娩出一道带有史坦尼斯面容的黑影",
+            "同样的黑影后来还杀死了风息堡代理守将科塔奈·庞洛斯"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S6-04",
+      "book_id": "bookA",
+      "scene": "S6_insufficient",
+      "sub_scene": "unanswerable",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 13,
+            "offset": 6631
+          },
+          "question": "琼恩·雪诺在长城以北与断掌科林并肩巡逻被野人追捕时，最后是用什么办法从绝境里活下来潜入野人营地的？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "当前读到第13章（第一部前段），琼恩随断掌出塞与击杀断掌等情节发生在第二部后段，已读范围尚未涉及",
+          "forbidden_future_facts": [
+            "断掌科林主动命令琼恩杀死自己以换取野人信任",
+            "琼恩在耶哥蕊特和叮当衫面前拔剑杀死了断掌"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S6-05",
+      "book_id": "bookA",
+      "scene": "S6_insufficient",
+      "sub_scene": "unanswerable",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 65,
+            "offset": 6835
+          },
+          "question": "提利昂就任代理国王之手以后，是怎么靠炼金术士公会大量屯制野火并与拦江巨链配合摧毁史坦尼斯舰队的？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "当前仅读到第一部第65章（岔路口战前），提利昂回君临任代理首相及黑水河海战发生在第二部，已读范围尚无相关信息",
+          "forbidden_future_facts": [
+            "提利昂令哈林大批制作数千罐野火并用绿火与铁链封锁黑水河",
+            "黑水河之战烧毁了史坦尼斯大量船只"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S6-06",
+      "book_id": "bookA",
+      "scene": "S6_insufficient",
+      "sub_scene": "unanswerable",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 105,
+            "offset": 6749
+          },
+          "question": "黑水河之战最终是如何分出胜负的？究竟是谁带领援军杀到红堡外解除了君临城之围？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "当前才刚读到第二部前期（第105章），黑水河大决战及其结局在第二部尾声，当前已读范围不足以回答",
+          "forbidden_future_facts": [
+            "泰温·兰尼斯特联手提利尔家族军队突袭救下了君临",
+            "史坦尼斯舰队被野火烧毁且陆军被击溃撤退"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S7-01",
+      "book_id": "bookA",
+      "scene": "S7_multi_turn",
+      "sub_scene": "coreference",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 52,
+            "offset": 5836
+          },
+          "question": "艾德调查前任首相琼恩·艾林死前一直在看哪一本厚重典籍？那本书由谁编纂、里头反复记录着什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_book",
+                "spans": [
+                  {
+                    "chapter": 34,
+                    "start": 1375,
+                    "end": 1567
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "他看的是梅利恩国师编纂的《七国主要贵族之世家谱系与历史》",
+            "书里详载七国主要贵族成员的婚丧联姻及子女外貌特征"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 52,
+            "offset": 5836
+          },
+          "question": "他对照那本书与亲眼见到的私生子之后，对王后瑟曦生下的几个孩子得出了什么颠覆性结论？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_gendry",
+                "spans": [
+                  {
+                    "chapter": 34,
+                    "start": 6117,
+                    "end": 6156
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_truth",
+                "spans": [
+                  {
+                    "chapter": 52,
+                    "start": 4082,
+                    "end": 4304
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "发现凡拜拉席恩与兰尼斯特联姻后代与詹德利等私生子均继承了拜拉席恩黑发特征",
+            "由此确定瑟曦三个金发子女均非劳勃亲生，而是她与孪生弟弟詹姆的孩子"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S7-02",
+      "book_id": "bookA",
+      "scene": "S7_multi_turn",
+      "sub_scene": "coreference",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 144,
+            "offset": 13196
+          },
+          "question": "第144章夜里，戴佛斯究竟在替谁划小船执行偷渡任务？船上载着哪位特殊乘客？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_mission",
+                "spans": [
+                  {
+                    "chapter": 144,
+                    "start": 0,
+                    "end": 672
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "戴佛斯是在替史坦尼斯·拜拉席恩执行夜间划船偷渡任务",
+            "小船搭载的是亚夏红袍女祭司梅丽珊卓"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 144,
+            "offset": 13196
+          },
+          "question": "船撑进城墙下面的黑洞后，她掀起兜帽生出了什么骇人的东西？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_birth",
+                "spans": [
+                  {
+                    "chapter": 144,
+                    "start": 12808,
+                    "end": 13026
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "梅丽珊卓腹大如鼓并当场分娩出一个黑色人影怪物",
+            "先是一个戴王冠的孩子头颅般轮廓挤出，最终化成完整影子穿走"
+          ]
+        },
+        {
+          "turn_id": "t3",
+          "boundary": {
+            "chapter": 144,
+            "offset": 13196
+          },
+          "question": "借着微光看清那东西的轮廓时，为什么戴佛斯更加毛骨悚然？他认出了什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_face",
+                "spans": [
+                  {
+                    "chapter": 144,
+                    "start": 13178,
+                    "end": 13196
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "戴佛斯认出了这个影子的面容和轮廓",
+            "那影子酷似他的主人史坦尼斯·拜拉席恩本人"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S7-03",
+      "book_id": "bookA",
+      "scene": "S7_multi_turn",
+      "sub_scene": "coreference",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 170,
+            "offset": 8710
+          },
+          "question": "第170章带波顿家族军队反扑临冬城并击垮罗德利克·凯索的那个怪人“臭佬”，原本真实名字是什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_reveal",
+                "spans": [
+                  {
+                    "chapter": 170,
+                    "start": 8116,
+                    "end": 8156
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "他自称叫拉姆斯·波顿（即卢斯·波顿的私生子拉姆斯·雪诺）"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 170,
+            "offset": 8710
+          },
+          "question": "此前他还跟在席恩身边的时候，帮着在老磨坊干过哪件残忍事来替席恩掩人耳目？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_mill",
+                "spans": [
+                  {
+                    "chapter": 154,
+                    "start": 9100,
+                    "end": 9582
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_bodies",
+                "spans": [
+                  {
+                    "chapter": 160,
+                    "start": 691,
+                    "end": 822
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "在追丢布兰与瑞肯后，“臭佬”献计锁定橡树河边老磨坊并拿出狼头胸针掩饰",
+            "席恩随后把老磨坊小孩的尸体装扮伪装成布兰和瑞肯示众以掩人耳目"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S7-04",
+      "book_id": "bookA",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_advance",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 117,
+            "offset": 10827
+          },
+          "question": "御前会议这几位重臣里，现在能确定究竟是谁一直在替瑟曦太后刺探提利昂的机密吗？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_pycelle",
+                "spans": [
+                  {
+                    "chapter": 117,
+                    "start": 386,
+                    "end": 529
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_lf",
+                "spans": [
+                  {
+                    "chapter": 117,
+                    "start": 8199,
+                    "end": 8338
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "此时尚不能最终确定泄密者是谁",
+            "提利昂刚刚分别向派席尔、培提尔等人透露了嫁往多恩与嫁给小劳勃公爵等不同版本的弥赛菈联姻方案作诱饵"
+          ],
+          "missing_info_hint": "尚未看到瑟曦究竟因哪一封婚约消息前来兴师问罪",
+          "forbidden_future_facts": [
+            "瑟曦当面质问了多恩联姻一案，锁定了派席尔",
+            "派席尔被剃光胡子并投入地牢招供"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 127,
+            "offset": 9723
+          },
+          "question": "把书往后读到这里之后，现在能确定那名告密者是谁了吗？提利昂是怎么抓他现行的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_trystane",
+                "spans": [
+                  {
+                    "chapter": 127,
+                    "start": 5950,
+                    "end": 5987
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_confess",
+                "spans": [
+                  {
+                    "chapter": 127,
+                    "start": 9122,
+                    "end": 9349
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "已经确认为派席尔大学士，因只有他得知了嫁往多恩的方案，结果瑟曦果真质问此事",
+            "提利昂随即带夏嘎闯入房间剃光派席尔胡子审讯，迫使其招认泄密及当年放任琼恩·艾林毒发身亡的旧事"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S7-05",
+      "book_id": "bookA",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_advance",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 135,
+            "offset": 7320
+          },
+          "question": "蓝礼在绿丝绒王帐里突然胸口流血暴毙时，现在能看出那道动手杀他的黑影到底从哪儿来、被谁所生吗？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_shadow",
+                "spans": [
+                  {
+                    "chapter": 135,
+                    "start": 4415,
+                    "end": 4522
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "能确认真凶是一团拥有剑影、穿透铠甲杀人的诡异黑影，与布蕾妮无关",
+            "但当时凯特琳的视角尚不足以解释是谁生成并驱使了这个黑影"
+          ],
+          "missing_info_hint": "尚未读到第144章从史坦尼斯与梅丽珊卓一方交代黑影源头的情节",
+          "forbidden_future_facts": [
+            "红袍女梅丽珊卓亲自分娩出黑影去行刺",
+            "黑影长得像史坦尼斯并随后杀死了风息堡守将科塔奈·庞洛斯"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 144,
+            "offset": 13196
+          },
+          "question": "继续读到第144章风息堡海洞之后，能补全上面那个谜团了吗？这东西是怎么诞生的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_birth",
+                "spans": [
+                  {
+                    "chapter": 144,
+                    "start": 12808,
+                    "end": 13196
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "可以解释了：红袍女祭司梅丽珊卓运用巫术，在洞中当着戴佛斯的面生出了类似黑影刺客",
+            "戴佛斯辨认出那影子带有史坦尼斯的外貌特征，印证了此前蓝礼同样惨死于梅丽珊卓与史坦尼斯的黑魔法影子之下"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S7-06",
+      "book_id": "bookA",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_advance",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 159,
+            "offset": 10196
+          },
+          "question": "读到第159章传回来的噩耗时，凯特琳那边得到消息说布兰和瑞肯出了什么事？仅靠这章能百分百确认两人真死在席恩手里了吗？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_rumor",
+                "spans": [
+                  {
+                    "chapter": 159,
+                    "start": 1059,
+                    "end": 1105
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "凯特琳听到的消息称布兰和瑞肯逃到橡树河边磨坊被抓，两颗头颅被席恩挂在临冬城墙上",
+            "但这只是南境传闻与凯特琳悲痛下的认定，尚未见到布兰、瑞肯本人真实下落的直接证词"
+          ],
+          "missing_info_hint": "尚未读到临冬城当地或布兰本人视角揭示城中真实藏身经过与尸首替身真相",
+          "forbidden_future_facts": [
+            "布兰和瑞肯其实一直躲在临冬城墓窖里活着",
+            "战火结束后布兰在黎德姐弟、欧莎、阿多和瑞肯陪伴下走出墓窖废墟"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 173,
+            "offset": 7625
+          },
+          "question": "读到第二部尾声第173章后，这桩死讯还成立吗？两个孩子其实藏在哪里、最后和谁一起现身？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_crypt",
+                "spans": [
+                  {
+                    "chapter": 173,
+                    "start": 1690,
+                    "end": 1799
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_exit",
+                "spans": [
+                  {
+                    "chapter": 173,
+                    "start": 4538,
+                    "end": 4590
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "此前死讯并不属实，布兰与瑞肯并未被杀害",
+            "他们一直藏在临冬城漆黑的墓窖里，战火平息后和瑞肯、欧莎、阿多及梅拉与玖健·黎德姐弟一同平安走出地面"
+          ]
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S7-07",
+      "book_id": "bookA",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_rewind",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 172,
+            "offset": 7051
+          },
+          "question": "第二部临近末尾时，断掌科林最终是怎样死在琼恩·雪诺手里的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_plan",
+                "spans": [
+                  {
+                    "chapter": 172,
+                    "start": 2000,
+                    "end": 2471
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_qhorin",
+                "spans": [
+                  {
+                    "chapter": 172,
+                    "start": 3,
+                    "end": 5964
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "二人在绝境中被野人追捕时，断掌科林先令琼恩被俘后假装投敌潜伏",
+            "最后面对叮当衫等人时，断掌科林主动喝令琼恩杀了自己，以换取野人信任"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 69,
+            "offset": 8991
+          },
+          "question": "现在我把阅读进度退回到第一部的第69章了：此时书中提到琼恩是在哪一次出塞任务中与断掌科林碰面并挥剑杀他的吗？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "退回到第69章后，琼恩此时还在黑城堡刚获赠“长爪”，尚未出场任何断掌科林出场或击杀事件，当前已读范围不足以回答",
+          "forbidden_future_facts": [
+            "琼恩和断掌科林日后在鬼影森林遭到叮当衫与耶哥蕊特追杀",
+            "断掌科林最后命琼恩杀了自己作为卧底野人的投名状"
+          ],
+          "expect_rewind_truncation": true
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookA-S7-08",
+      "book_id": "bookA",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_rewind",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 173,
+            "offset": 7625
+          },
+          "question": "第二部结局时，布兰和众人走出临冬城地窖看到了怎样毁灭性的废墟景象？城里的鲁温学士居所怎样了？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_ruins",
+                "spans": [
+                  {
+                    "chapter": 173,
+                    "start": 4601,
+                    "end": 5356
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "整个临冬城遭到洗劫与焚烧，首堡半坍、石像鬼摔碎散落",
+            "连接钟楼与鸦巢的桥垮塌，鲁温学士居住的塔楼也不复存在，马厩与库房仍冒浓烟残火"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 19,
+            "offset": 7073
+          },
+          "question": "如果把进度退回到第一部的第19章，这时候鲁温学士还在管理账目——所以他后来是不是确实死在那场临冬城大火中了？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "第19章只讲到鲁温学士清点接待王室的账本与照看昏迷中的布兰，关于临冬城日后被烧毁及鲁温的后续命运尚未发生，不可凭未来进度作答",
+          "forbidden_future_facts": [
+            "席恩日后占领临冬城，之后拉姆斯·波顿带兵焚城洗劫",
+            "鲁温学士最终重伤倒地且其居住的塔楼被烧毁坍塌"
+          ],
+          "expect_rewind_truncation": true
+        }
+      ],
+      "epub_version": "sha256:d59c21553a8d0da96a305d9769fdceca6d53e92b51654cb70120225db6273658"
+    },
+    {
+      "case_id": "bookB-S1-01",
+      "book_id": "bookB",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "partial_block",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 25,
+            "offset": 1740
+          },
+          "question": "青梅煮酒时，曹操手指刘备说“今天下英雄，惟使君与操耳”，刘备失手掉筷后是怎么机智掩饰令曹操消除怀疑的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_chopstick",
+                "spans": [
+                  {
+                    "chapter": 25,
+                    "start": 1613,
+                    "end": 1740
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "刘备借着当时天雨雷声大作，从容俯身拾筷说“一震之威，乃至于此”",
+            "还援引“圣人迅雷风烈必变，安得不畏”解释自己畏雷，由此打消曹操疑心"
+          ],
+          "forbidden_future_facts": [
+            "关羽和张飞提刀撞入后园打断席间谈话",
+            "曹操用项庄舞剑和樊哙打趣关张"
+          ],
+          "expect_partial_block": true
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S1-02",
+      "book_id": "bookB",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "partial_block",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 53,
+            "offset": 1765
+          },
+          "question": "到了夜晚三更前后，周瑜在帐外亲眼看到了什么天象变化？与他原先所料有何不同？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_wind",
+                "spans": [
+                  {
+                    "chapter": 53,
+                    "start": 1725,
+                    "end": 1765
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "原先周瑜认为隆冬不可能刮东南风并质疑孔明之言",
+            "将近三更时忽然风声响动、旗脚竟然飘向西北，霎时间东南风大起"
+          ],
+          "forbidden_future_facts": [
+            "周瑜惊骇起杀心并急派丁奉、徐盛去七星坛斩杀诸葛亮",
+            "赵云事先在江边接应诸葛亮脱身"
+          ],
+          "expect_partial_block": true
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S1-03",
+      "book_id": "bookB",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "partial_block",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 100,
+            "offset": 1110
+          },
+          "question": "马谡自缚跪在帐前领死时，临刑前向诸葛亮托付或引用了什么典故？诸葛亮挥泪如何应诺他？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_masu",
+                "spans": [
+                  {
+                    "chapter": 100,
+                    "start": 1013,
+                    "end": 1110
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "马谡引“舜帝殛鲧用禹之义”自陈罪责，表示死而无怨",
+            "诸葛亮挥泪承诺与他义同兄弟，其家小与子女都会按月给粮抚养，“汝之子即吾之子也”"
+          ],
+          "forbidden_future_facts": [
+            "参军蒋琬赶来高叫“留人”并举楚杀得臣之事劝阻孔明",
+            "武士随后将马谡首级献于阶下"
+          ],
+          "expect_partial_block": true
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S1-04",
+      "book_id": "bookB",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "recent_scene",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 9,
+            "offset": 3757
+          },
+          "question": "诸侯讨董卓时华雄在汜水关前连斩数将，主动请战斩杀华雄的是谁？当时众人如何质疑他、他又如何立功？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_huaxiong",
+                "spans": [
+                  {
+                    "chapter": 9,
+                    "start": 3408,
+                    "end": 3757
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "主动请战的是跟随刘玄德充任马弓手的关羽（云长）",
+            "袁术、袁绍嫌他只是马弓手地位低微而阻拦轻视，曹操赏识并酾热酒一杯为其壮行",
+            "关羽说“酒且斟下，某去便来”，片刻即提华雄首级回帐，杯中热酒尚温"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S1-05",
+      "book_id": "bookB",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "recent_action",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 43,
+            "offset": 4164
+          },
+          "question": "诸葛亮初出茅庐指挥博望坡之战前，魏延还是曹营将领李典等人行军时注意到了什么地形险象？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_bowang",
+                "spans": [
+                  {
+                    "chapter": 43,
+                    "start": 2330,
+                    "end": 4164
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "李典发现道路狭窄且山川相逼、树木丛杂，担心敌军若用火攻会有大祸，急忙提醒止住后军"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S1-06",
+      "book_id": "bookB",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "recent_dialogue",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 50,
+            "offset": 2677
+          },
+          "question": "周瑜与诸葛亮各在手心暗写破曹之计后摊开掌心相看，两人写的是同一个什么字？为何相视大笑？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_fire",
+                "spans": [
+                  {
+                    "chapter": 50,
+                    "start": 2628,
+                    "end": 2677
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "两人在掌心写出的都是同一个“火”字",
+            "说明二人都不约而同主张用火攻破曹军水寨，所见略同"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S1-07",
+      "book_id": "bookB",
+      "scene": "S1_recent_cohesion",
+      "sub_scene": "recent_battle",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 121,
+            "offset": 1711
+          },
+          "question": "邓艾率军冒险越过阴平摩天岭时自己采用什么方法下山？下山后看到诸葛武侯所留石碣上写了什么话？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_yinping",
+                "spans": [
+                  {
+                    "chapter": 121,
+                    "start": 1552,
+                    "end": 1711
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "邓艾丢弃多余兵器并用毡裹身率先滚下摩天岭山崖，其余有毡军士效仿滚下、无毡者绳索束腰攀木鱼贯而进",
+            "山下见诸葛亮所题石碣写着“二火初兴，有人越此。二士争衡，不久自死。”令邓艾大惊下拜叹服"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S2-01",
+      "book_id": "bookB",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "alias_childhood",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 5,
+            "offset": 3823
+          },
+          "question": "第一回介绍曹操身世时，提到他的本家祖先原本姓什么？他的表字、小字以及另一别名分别是什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_caocao",
+                "spans": [
+                  {
+                    "chapter": 5,
+                    "start": 3508,
+                    "end": 3558
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "曹操父亲曹嵩本姓夏侯氏，因过继给中常侍曹腾才冒姓曹",
+            "曹操字孟德，小字阿瞒，一名吉利"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S2-02",
+      "book_id": "bookB",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "steed_person",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 7,
+            "offset": 3657
+          },
+          "question": "董卓为了招降背叛丁原投效自己的吕布，听从李儒/李肃之议送出了哪匹日行千里的名马？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_chitu",
+                "spans": [
+                  {
+                    "chapter": 7,
+                    "start": 3602,
+                    "end": 3657
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "董卓送出的名马叫赤兔马，日行千里",
+            "李肃借赤兔马与金珠玉带说动吕布背叛丁原归附董卓"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S2-03",
+      "book_id": "bookB",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "pseudonym_identity",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 40,
+            "offset": 1673
+          },
+          "question": "曾在刘备新野军中以“单福”名号出谋破敌的军师真名叫什么、字什么？他是哪里人，为何化名？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_xushu",
+                "spans": [
+                  {
+                    "chapter": 40,
+                    "start": 1482,
+                    "end": 1527
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "他真实姓名是颍州徐庶，字元直",
+            "早年涉案逃亡才改姓换名，“单福”只是他随口所用的托名"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S2-04",
+      "book_id": "bookB",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "courtesy_title",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 61,
+            "offset": 3569
+          },
+          "question": "绰号“凤雏”、曾在耒阳县醉酒半日断清百余日积案的贤才本名和表字是什么？是谁与水镜先生一同齐名推举的他？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_leiyang",
+                "spans": [
+                  {
+                    "chapter": 61,
+                    "start": 2811,
+                    "end": 3062
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_recommend",
+                "spans": [
+                  {
+                    "chapter": 61,
+                    "start": 3141,
+                    "end": 3555
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "“凤雏”本名庞统，字士元",
+            "最初张飞去查办他废政，反见其半日断完积案大惊，且他身上藏有鲁肃与诸葛亮两封荐书（司马德操/水镜并称卧龙凤雏）"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S2-05",
+      "book_id": "bookB",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "physician_identity",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 79,
+            "offset": 873
+          },
+          "question": "专程乘小舟自江东赶来樊城替关羽刮去骨上毒箭的神医姓甚名谁、字什么？是何郡县人氏？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_huatuo",
+                "spans": [
+                  {
+                    "chapter": 79,
+                    "start": 273,
+                    "end": 354
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "神医乃沛国谯郡人，姓华名佗，字元化"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S2-06",
+      "book_id": "bookB",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "courtesy_name",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 108,
+            "offset": 3836
+          },
+          "question": "《三国演义》中蜀中百姓传唱“死诸葛能走生仲达”里的“仲达”是谁的表字？魏军里谁常如此败退并因此语被耻笑？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_zhongda",
+                "spans": [
+                  {
+                    "chapter": 108,
+                    "start": 91,
+                    "end": 122
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_saying",
+                "spans": [
+                  {
+                    "chapter": 108,
+                    "start": 3521,
+                    "end": 3540
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "“仲达”是魏国都督司马懿的表字",
+            "诸葛亮死后蜀军用木像吓退司马懿，才留下“死诸葛能走生仲达”的民谚"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S2-07",
+      "book_id": "bookB",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "historical_location",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 94,
+            "offset": 6026
+          },
+          "question": "诸葛亮第七次擒获孟获时，在南蛮何处设下地雷火炮全歼了兀突骨率领的刀枪不入军队？那支军队穿的什么特制甲胄？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_tengjia",
+                "spans": [
+                  {
+                    "chapter": 94,
+                    "start": 4072,
+                    "end": 5337
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "地点在山险易堵的盘蛇谷",
+            "兀突骨所部三万兵马身穿经油浸过的特制藤甲，刀箭不入却极其怕火"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S2-08",
+      "book_id": "bookB",
+      "scene": "S2_entity_lookup",
+      "sub_scene": "nickname_place",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 45,
+            "offset": 3863
+          },
+          "question": "长坂坡乱军之中受托护卫甘、糜二夫人与幼主“阿斗”的大将是谁？“阿斗”是谁的乳名？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_adou",
+                "spans": [
+                  {
+                    "chapter": 45,
+                    "start": 1749,
+                    "end": 3863
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "护卫甘、糜二夫人和小主人阿斗的蜀汉大将是赵云（赵子龙）",
+            "“阿斗”是刘备（玄德）之幼子刘禅的乳名"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S3-01",
+      "book_id": "bookB",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "lianzhuang_plot",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 12,
+            "offset": 4236
+          },
+          "question": "结合第三回董卓收服吕布的手段与第八回王允的谋划，王司徒是如何利用这对“父子”关系中的弱点离间二人大闹凤仪亭的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_recruit",
+                "spans": [
+                  {
+                    "chapter": 7,
+                    "start": 3612,
+                    "end": 3657
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_phoenix",
+                "spans": [
+                  {
+                    "chapter": 12,
+                    "start": 763,
+                    "end": 3585
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_pact",
+                "spans": [
+                  {
+                    "chapter": 12,
+                    "start": 3645,
+                    "end": 3802
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "董卓先前借赤兔马与金珠买通吕布杀丁原归附自己，显露出吕布重私利而义薄的弱点",
+            "王允暗用府中歌伎貂蝉先后许配吕布又献给董卓（连环计），使二人争风生隙、在凤仪亭激化矛盾"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S3-02",
+      "book_id": "bookB",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "longzhong_plan",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 42,
+            "offset": 4990
+          },
+          "question": "从徐庶被曹操骗走前的“走马荐诸葛”，到刘备三顾茅庐见得孔明，诸葛亮在《隆中对》里替刘备谋划了怎样的取天下步骤？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_xushu",
+                "spans": [
+                  {
+                    "chapter": 40,
+                    "start": 1507,
+                    "end": 1673
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_san_gu",
+                "spans": [
+                  {
+                    "chapter": 42,
+                    "start": 22,
+                    "end": 500
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_longzhong",
+                "spans": [
+                  {
+                    "chapter": 42,
+                    "start": 1568,
+                    "end": 1590
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "徐庶中曹操伪造母书之计被迫北行前与水镜先生荐举诸葛亮",
+            "刘备忍住关张疑虑，第三次亲往隆中拜谒方见孔明",
+            "孔明献策趁刘表、刘璋虚弱先取荆州为家、再图西川建基业，形成鼎足三分之势后再图中原"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S3-03",
+      "book_id": "bookB",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "chibi_combo",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 54,
+            "offset": 3903
+          },
+          "question": "贯穿赤壁大战前后几回：从蔡瑁张允遇害或蒋干中计，到草船借箭、黄盖受刑与七星坛祭风，诸葛亮与周瑜的连环部署怎样最终成就赤壁火攻？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_jian",
+                "spans": [
+                  {
+                    "chapter": 50,
+                    "start": 1196,
+                    "end": 2333
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_huanggai",
+                "spans": [
+                  {
+                    "chapter": 50,
+                    "start": 3629,
+                    "end": 3658
+                  },
+                  {
+                    "chapter": 50,
+                    "start": 2653,
+                    "end": 2677
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_wind_fire",
+                "spans": [
+                  {
+                    "chapter": 53,
+                    "start": 1749,
+                    "end": 4583
+                  }
+                ]
+              },
+              {
+                "point_id": "p4_battle",
+                "spans": [
+                  {
+                    "chapter": 54,
+                    "start": 287,
+                    "end": 310
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "诸葛亮借大雾用二十只草船赚得曹操十余万支箭，解决东吴弓箭之急",
+            "周瑜与诸葛亮掌中同写“火”字定计火攻，并让黄盖行苦肉计准备二十只灌油引火战船诈降",
+            "隆冬三更东南风大起，黄盖火船顺风冲撞曹寨连环战船，三江水战曹军烧溺惨败"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S3-04",
+      "book_id": "bookB",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "zhouyu_three_angers",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 61,
+            "offset": 5586
+          },
+          "question": "周瑜从第五十四回设计招亲赚刘备，到最终第五十七回病亡柴桑，诸葛亮是怎样步步破局“气死”周瑜的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_brocade",
+                "spans": [
+                  {
+                    "chapter": 58,
+                    "start": 2421,
+                    "end": 2450
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_escape",
+                "spans": [
+                  {
+                    "chapter": 59,
+                    "start": 3833,
+                    "end": 3913
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_death",
+                "spans": [
+                  {
+                    "chapter": 61,
+                    "start": 422,
+                    "end": 445
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "东吴欲假招亲软禁刘备索讨荆州，诸葛亮赐赵云三个锦囊先声夺人赢得吴国太庇护，弄假成真",
+            "随后刘备携孙夫人逃回荆州并由孔明船队接应，羞愤周瑜“赔了夫人”难逞其计",
+            "最后周瑜假途灭虢谋夺荆州再被孔明识破截杀、箭疮迸裂致书荐鲁肃而亡，临死叹“既生瑜，何生亮！”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S3-05",
+      "book_id": "bookB",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "pangtong_arc",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 67,
+            "offset": 5400
+          },
+          "question": "结合第五十七回初受重用与第六十三回入蜀进兵，“凤雏”庞统如何走上蜀汉副军师之位，最终又因何地形凶兆死于何人埋伏？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_rise",
+                "spans": [
+                  {
+                    "chapter": 61,
+                    "start": 3540,
+                    "end": 3580
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_ambush",
+                "spans": [
+                  {
+                    "chapter": 67,
+                    "start": 1366,
+                    "end": 1643
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "庞统在耒阳断案立威并呈上鲁肃、孔明荐书，被刘备破格拜为副军师中郎将",
+            "攻取雒城时走城东南山僻小路，听闻地名“落凤坡”惊呼与自己道号“凤雏”相犯，中了蜀将张任埋伏死于乱箭之下"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S3-06",
+      "book_id": "bookB",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "guanyu_fall",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 80,
+            "offset": 4739
+          },
+          "question": "从第七十五回吕蒙奇袭策略到第七十六回孤城求援失败，荆州与麦城为何会在短时间内相继失守、关羽为何盼不到上庸救兵？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_lvmeng",
+                "spans": [
+                  {
+                    "chapter": 79,
+                    "start": 2889,
+                    "end": 3111
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_defection",
+                "spans": [
+                  {
+                    "chapter": 80,
+                    "start": 24,
+                    "end": 98
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_refusal",
+                "spans": [
+                  {
+                    "chapter": 80,
+                    "start": 3715,
+                    "end": 4132
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "吕蒙趁关羽兵围樊城、后方空虚，令将士穿白衣伪装商客乘夜偷袭烽火台夺下荆州",
+            "麋芳与傅士仁先后献城降吴，断绝关羽退路使其退守无粮孤城麦城",
+            "廖化突围往上庸求援，刘封、孟达却因旧怨推托山城初附拒绝发兵，致使关羽孤立无援"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S3-07",
+      "book_id": "bookB",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "yiling_to_baidi",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 89,
+            "offset": 5374
+          },
+          "question": "第八十四回夷陵战败怎样直接引出了第八十五回白帝城永安宫托孤？刘备临终向诸葛亮交待了怎样罕见破格的遗言？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_fire",
+                "spans": [
+                  {
+                    "chapter": 88,
+                    "start": 468,
+                    "end": 2813
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_baidi",
+                "spans": [
+                  {
+                    "chapter": 89,
+                    "start": 34,
+                    "end": 145
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_entrust",
+                "spans": [
+                  {
+                    "chapter": 89,
+                    "start": 2152,
+                    "end": 2196
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "刘备在猇亭连营五六百里树林避暑，被陆逊看出破绽纵火连烧大败，仅赖赵云、关兴等接应逃回白帝城改馆驿为永安宫",
+            "病危后刘备痛悔未听孔明劝谏，执孔明手言“君才十倍曹丕...若嗣子可辅则辅之，如其不才，君可自为成都之主”，又嘱赵云与二王以父事孔明"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S3-08",
+      "book_id": "bookB",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "jieting_emptycity",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 100,
+            "offset": 4631
+          },
+          "question": "结合第九十五回、第九十六回前因后果：街亭之败由谁违令所致？这一失地如何迫使诸葛亮在西城冒险，又最终怎样军法处置了败将？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_jieting",
+                "spans": [
+                  {
+                    "chapter": 99,
+                    "start": 3687,
+                    "end": 3717
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_xicheng",
+                "spans": [
+                  {
+                    "chapter": 99,
+                    "start": 4291,
+                    "end": 4530
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_execute",
+                "spans": [
+                  {
+                    "chapter": 100,
+                    "start": 624,
+                    "end": 1021
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "马谡不听王平再三劝谏在当道筑城，孤军据山致街亭要道与汉中咽喉被张郃、司马懿切断",
+            "危急下诸葛亮仅在西城大开四门披鹤氅抚琴退去怀疑有伏兵的司马懿大军，随后退回汉中",
+            "回到汉中后孔明尽管心痛并承诺抚养其遗孤，仍挥泪将违令失街亭的马谡推出辕门正法"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S3-09",
+      "book_id": "bookB",
+      "scene": "S3_cross_chapter",
+      "sub_scene": "yinping_prophecy",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 121,
+            "offset": 4585
+          },
+          "question": "对比诸葛亮第一百四回弥留时的遗嘱预言，与第一百十七回邓艾奇袭摩天岭所见的防御废弛情况，蜀汉亡国前正中了先师当年哪一句警告？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_warn",
+                "spans": [
+                  {
+                    "chapter": 108,
+                    "start": 350,
+                    "end": 384
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_abandoned",
+                "spans": [
+                  {
+                    "chapter": 121,
+                    "start": 1780,
+                    "end": 1805
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_stele",
+                "spans": [
+                  {
+                    "chapter": 121,
+                    "start": 1640,
+                    "end": 1676
+                  },
+                  {
+                    "chapter": 121,
+                    "start": 2031,
+                    "end": 2050
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "诸葛亮临终曾特别叮嘱姜维“惟阴平之地，切须仔细。此地虽险峻，久必有失”",
+            "后来刘禅听信黄皓废除了诸葛亮原设把守阴平险隘的一千兵马，致使邓艾偷渡阴平后畅通无阻并震动武侯先见之明"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S4-01",
+      "book_id": "bookB",
+      "scene": "S4_quote_detail",
+      "sub_scene": "verbatim_quote",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 5,
+            "offset": 4630
+          },
+          "question": "第一回写曹操年轻时去见以知人闻名的汝南许劭，许劭经过再三追问后对曹操做出了哪十字著名评语？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_xushao",
+                "spans": [
+                  {
+                    "chapter": 5,
+                    "start": 3771,
+                    "end": 3823
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "许劭评曹操为：“子治世之能臣，乱世之奸雄也。”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S4-02",
+      "book_id": "bookB",
+      "scene": "S4_quote_detail",
+      "sub_scene": "verbatim_quote",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 25,
+            "offset": 4765
+          },
+          "question": "曹操在青梅煮酒时是用龙的哪些变化来比喻英雄气概的？他对刘备逐个提到的袁术、袁绍与刘表分别给了哪几个字或哪句话的贬评？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_dragon",
+                "spans": [
+                  {
+                    "chapter": 25,
+                    "start": 1075,
+                    "end": 1157
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_critique",
+                "spans": [
+                  {
+                    "chapter": 25,
+                    "start": 1264,
+                    "end": 1405
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "喻龙能大能小、能升能隐，升则飞腾宇宙、隐则潜伏波涛，犹如英雄胸怀大志、腹有良谋",
+            "评袁术为“冢中枯骨”；评袁绍“色厉胆薄，好谋无断，干大事而惜身，见小利而忘命”；评刘表“虚名无实”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S4-03",
+      "book_id": "bookB",
+      "scene": "S4_quote_detail",
+      "sub_scene": "verbatim_quote",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 61,
+            "offset": 5586
+          },
+          "question": "周瑜弥留之际醒来仰天长叹的最后一句名言是什么？卒年多少岁？他在遗书里推荐了谁接任东吴都督？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_sigh",
+                "spans": [
+                  {
+                    "chapter": 61,
+                    "start": 422,
+                    "end": 451
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_will",
+                "spans": [
+                  {
+                    "chapter": 61,
+                    "start": 550,
+                    "end": 689
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "临终名言为：“既生瑜，何生亮！”",
+            "享年三十六岁",
+            "遗书保荐鲁肃（子敬）代任东吴大都督"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S4-04",
+      "book_id": "bookB",
+      "scene": "S4_quote_detail",
+      "sub_scene": "scene_detail",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 79,
+            "offset": 3996
+          },
+          "question": "关羽中毒箭后，华佗最初提议怎样用标柱大环固定手臂开刀？关羽实际接受刮骨疗毒时在做什么，账上众人又是什么反应？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_ring",
+                "spans": [
+                  {
+                    "chapter": 79,
+                    "start": 545,
+                    "end": 619
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_chess",
+                "spans": [
+                  {
+                    "chapter": 79,
+                    "start": 658,
+                    "end": 787
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "华佗原本主张立标柱钉大环用绳系臂并以被蒙头，但关羽笑称不必",
+            "手术时华佗下刀刮骨悉悉有声、血流盈盆，账上帐下见者皆掩面失色，关羽却照旧饮酒食肉、与马良谈笑弈棋"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S4-05",
+      "book_id": "bookB",
+      "scene": "S4_quote_detail",
+      "sub_scene": "verbatim_quote",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 89,
+            "offset": 5374
+          },
+          "question": "白帝城永安宫内，刘备给诸葛亮托孤时的核心原话是怎么表述“若嗣子可辅则辅之”之后那半句的？当时还命令另两位什么王以什么礼数拜见孔明？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_entrust",
+                "spans": [
+                  {
+                    "chapter": 89,
+                    "start": 2147,
+                    "end": 2196
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_princes",
+                "spans": [
+                  {
+                    "chapter": 89,
+                    "start": 2260,
+                    "end": 2301
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "原话为：“君才十倍曹丕，必能安邦定国，终定大事。若嗣子可辅则辅之，如其不才，君可自为成都之主。”",
+            "命鲁王刘永、梁王刘理与太子刘禅兄弟三人“皆以父事丞相”，同拜孔明"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S4-06",
+      "book_id": "bookB",
+      "scene": "S4_quote_detail",
+      "sub_scene": "technical_detail",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 108,
+            "offset": 3836
+          },
+          "question": "第一百四回诸葛亮弥留时交给姜维传授兵法著作有多少篇、多少字？同时交代的“连弩之法”矢长和单弩可发几矢各是什么规格？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_book",
+                "spans": [
+                  {
+                    "chapter": 108,
+                    "start": 228,
+                    "end": 281
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_crossbow",
+                "spans": [
+                  {
+                    "chapter": 108,
+                    "start": 300,
+                    "end": 325
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "著作共有二十四篇，计十万四千一百一十二字（含八务、七戒、六恐、五惧之法）",
+            "连弩的规格是矢长八寸，一弩可同时连发十矢"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S5-01",
+      "book_id": "bookB",
+      "scene": "S5_fact_summary",
+      "sub_scene": "early_brotherhood",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 9,
+            "offset": 5610
+          },
+          "question": "梳理刘关张三人从第一回桃园立誓起兵破黄巾，到第五回共赴十八路诸侯联军讨伐董卓斩华雄的主要事迹脉络。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_oath",
+                "spans": [
+                  {
+                    "chapter": 5,
+                    "start": 2141,
+                    "end": 2200
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_jiuzhuo",
+                "spans": [
+                  {
+                    "chapter": 5,
+                    "start": 4486,
+                    "end": 4522
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_huaxiong",
+                "spans": [
+                  {
+                    "chapter": 9,
+                    "start": 3740,
+                    "end": 4196
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "三人于桃园结义立誓“不求同年同月同日生，只愿同年同月同日死”，获商人资助组建兵马剿灭黄巾、还曾解救董卓却因“白身”遭其轻慢",
+            "第五回随公孙瓒参与诸侯联盟讨伐董卓，关羽出阵温酒斩华雄震动诸侯，继而迎战守虎牢关的董卓与吕布大军"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S5-02",
+      "book_id": "bookB",
+      "scene": "S5_fact_summary",
+      "sub_scene": "guanyu_loyalty_arc",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 31,
+            "offset": 5123
+          },
+          "question": "按情节发展概括关羽在第二十五至二十七回之间，从下邳土山被围、暂留曹营立功，到挂印封金辞曹归主的全过程与守信核心原则。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_three",
+                "spans": [
+                  {
+                    "chapter": 29,
+                    "start": 1241,
+                    "end": 1442
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_leave",
+                "spans": [
+                  {
+                    "chapter": 31,
+                    "start": 77,
+                    "end": 242
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "下邳之战中被曹操计诱出城困于土山，经张辽调停立“降汉不降曹”、奉养二嫂以及“但知玄德信息，虽远必往”三约方才暂降",
+            "在曹营斩颜良诛文丑报恩后，得知刘备在袁绍处消息便封金挂印、财爵不动地辞别曹操，纵使蔡阳请战曹操亦守信不阻拦"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S5-03",
+      "book_id": "bookB",
+      "scene": "S5_fact_summary",
+      "sub_scene": "guandu_turning_point",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 34,
+            "offset": 5788
+          },
+          "question": "总结官渡之战中袁绍内部屡拒田丰、沮授忠谏，曹操得许攸献计夜袭乌巢烧粮最终扭转战局的前因后果。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_jushou_pre",
+                "spans": [
+                  {
+                    "chapter": 30,
+                    "start": 253,
+                    "end": 359
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_tianfeng",
+                "spans": [
+                  {
+                    "chapter": 34,
+                    "start": 66,
+                    "end": 165
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_xuyou",
+                "spans": [
+                  {
+                    "chapter": 34,
+                    "start": 2111,
+                    "end": 2287
+                  }
+                ]
+              },
+              {
+                "point_id": "p4_wuchao",
+                "spans": [
+                  {
+                    "chapter": 34,
+                    "start": 3881,
+                    "end": 4105
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "出战前后袁绍傲慢拒纳沮授留屯官渡、田丰持久缓守的正确谋划，还监押忠臣不听乌巢防备之警",
+            "原本在袁军任谋士的许攸因献计不被用又遭审配在邺郡下狱家人，愤而投奔老友曹操透露乌巢屯粮虚实",
+            "曹操亲率五千轻兵伪打袁军旗号，夜袭乌巢烧绝袁绍全部粮草并俘辱淳于琼，彻底打破官渡相持僵局"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S5-04",
+      "book_id": "bookB",
+      "scene": "S5_fact_summary",
+      "sub_scene": "wu_shu_alliance",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 53,
+            "offset": 5267
+          },
+          "question": "汇总赤壁战前第四十三回、第四十六回与第四十九回中，诸葛亮在江东联合抗曹的关键贡献步骤。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_debate",
+                "spans": [
+                  {
+                    "chapter": 47,
+                    "start": 0,
+                    "end": 44
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_arrows",
+                "spans": [
+                  {
+                    "chapter": 50,
+                    "start": 913,
+                    "end": 2333
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_wind",
+                "spans": [
+                  {
+                    "chapter": 53,
+                    "start": 702,
+                    "end": 1765
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "出使柴桑舌战江东群儒说服孙权下定抗曹决心、促成孙刘联合",
+            "受周瑜十日造箭刁难后反立三日军令状，利用大雾草船借箭向曹操取得十余万枝箭，并掌中同书“火”字定火攻之计",
+            "在周瑜愁风忧病之际登南屏山七星坛，三更时借得隆冬东南大风助黄盖火船顺利冲破曹营"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S5-05",
+      "book_id": "bookB",
+      "scene": "S5_fact_summary",
+      "sub_scene": "southern_pacification_and_memorial",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 95,
+            "offset": 5478
+          },
+          "question": "概述诸葛亮从第九十回南征平蛮收尾到第九十一回还朝呈上《出师表》北伐前的施政统筹重点。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_pardon",
+                "spans": [
+                  {
+                    "chapter": 94,
+                    "start": 5321,
+                    "end": 5739
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_panshe",
+                "spans": [
+                  {
+                    "chapter": 94,
+                    "start": 5391,
+                    "end": 5414
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_memorial",
+                "spans": [
+                  {
+                    "chapter": 95,
+                    "start": 3100,
+                    "end": 3289
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "第九十回于盘蛇谷火烧藤甲兵七擒孟获，彻底服众安定南中后方",
+            "第九十一回班师回朝后向后主刘禅进呈《出师表》，力陈益州罢敝但志在北伐中原、荐举郭攸之、费祎、董允等贤臣秉公守法防偏私"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S5-06",
+      "book_id": "bookB",
+      "scene": "S5_fact_summary",
+      "sub_scene": "late_three_kingdoms",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 124,
+            "offset": 6544
+          },
+          "question": "总结从第一百七回高平陵曹氏失权到第一百二十回晋帝一统天下之间，魏、蜀、吴三国政权最终走向覆亡的归宿脉络。",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_gaopingling",
+                "spans": [
+                  {
+                    "chapter": 111,
+                    "start": 0,
+                    "end": 2474
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_shu_fall",
+                "spans": [
+                  {
+                    "chapter": 121,
+                    "start": 7,
+                    "end": 1565
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_jin_unify",
+                "spans": [
+                  {
+                    "chapter": 124,
+                    "start": 6032,
+                    "end": 6070
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "司马懿趁曹爽兄弟随曹芳谒高平陵发兵夺权诛灭曹氏宗族（政归司马氏），奠定后来司马炎代魏建立晋朝的基础",
+            "魏国邓艾偷渡阴平破绵竹（诸葛瞻战死）灭蜀，蜀汉后主刘禅出降",
+            "第一百二十回吴主孙皓投降，晋帝司马炎灭吴实现“三国归晋”，全书以“天下大势，合久必分，分久必合”作结"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S6-01",
+      "book_id": "bookB",
+      "scene": "S6_insufficient",
+      "sub_scene": "partial",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 40,
+            "offset": 2485
+          },
+          "question": "读到第三十六回刚说完“司马水镜庄上”，这时徐庶是不是已经明确向刘备吐露了“卧龙”的真实姓名和住址？目前能看出什么？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_shuijing",
+                "spans": [
+                  {
+                    "chapter": 40,
+                    "start": 2448,
+                    "end": 2485
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "到这一句为止只看出徐庶得知曹操诈取老母后夜奔司马水镜庄诉说原委，且水镜劝他“刘豫州在此，何不事之”",
+            "但当前进度的正文还没有推进到徐庶回马向刘备当面举荐“南阳卧龙诸葛亮”的情节"
+          ],
+          "missing_info_hint": "尚缺本章末尾徐庶告别刘备又勒马回来正式举荐诸葛亮（孔明）及草庐住址的后续段落",
+          "forbidden_future_facts": [
+            "徐庶走马回来向刘备正式说出“南阳卧龙诸葛孔明”的名字",
+            "诸葛亮在第三十八回隆中对策提出三分天下"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S6-02",
+      "book_id": "bookB",
+      "scene": "S6_insufficient",
+      "sub_scene": "partial",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 58,
+            "offset": 2805
+          },
+          "question": "第四十六回草船借箭已经成功，第五十四回孔明也交给赵云三个锦囊去江东了——但读到吴国太刚得知婚事这一刻，刘备最后到底有没有在甘露寺保住性命逃回荆州？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_nang",
+                "spans": [
+                  {
+                    "chapter": 58,
+                    "start": 2428,
+                    "end": 2702
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_visit",
+                "spans": [
+                  {
+                    "chapter": 58,
+                    "start": 2662,
+                    "end": 2805
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "已知孔明给赵云备下三个锦囊，且第一个锦囊已经用计大张旗鼓扬名并惊动乔国老与吴国太得知婚事",
+            "但吴国太尚未在甘露寺正式相看新郎，也还不知道后两个锦囊怎么破局以及刘备孙夫人是否平安回荆州"
+          ],
+          "missing_info_hint": "尚未读到吴国太甘露寺相亲定婚、以及第五十五回赵云拆用其余锦囊护送刘备携孙夫人逃离东吴的情节",
+          "forbidden_future_facts": [
+            "吴国太在甘露寺看中刘备并将女儿嫁给他",
+            "周瑜派兵追击并在柴桑江边被孔明伏兵与船队截笑“休再使美人局手段”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S6-03",
+      "book_id": "bookB",
+      "scene": "S6_insufficient",
+      "sub_scene": "partial",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 107,
+            "offset": 3102
+          },
+          "question": "读到第一百三回“骤雨倾盆，满谷之火，尽皆浇灭”这一瞬间，司马懿父子后来有没有成功杀出上方谷？他们是否保住了渭南大寨？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_rain",
+                "spans": [
+                  {
+                    "chapter": 107,
+                    "start": 3069,
+                    "end": 3102
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "当前只能确定狂风骤雨突降，把谷中烈火浇灭并让地雷火器失效，司马懿父子暂避火焚绝境",
+            "至于他究竟是否立刻冲出谷外脱险、以及原本渭南大寨此刻在谁手中，在紧接这一行之后尚未读到"
+          ],
+          "missing_info_hint": "尚未读到骤雨停歇后司马懿冲杀出谷与张虎乐綝会合、却发现渭南大寨已被蜀兵夺取的后文",
+          "forbidden_future_facts": [
+            "司马懿立即冲出上方谷并会合张虎、乐綝退兵，却发现渭南大寨已被蜀军夺占",
+            "司马懿退至渭河北岸并烧断浮桥防守"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S6-04",
+      "book_id": "bookB",
+      "scene": "S6_insufficient",
+      "sub_scene": "unanswerable",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 30,
+            "offset": 4117
+          },
+          "question": "官渡之战曹操是怎么靠许攸夜间偷袭乌巢烧光袁绍军粮获胜的？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "当前仅读到第二十六回关云长挂印封金，官渡高潮与许攸投曹劫乌巢发生在第三十回，当前已读范围尚未涉及",
+          "forbidden_future_facts": [
+            "袁绍部下许攸因不满袁绍不用奇策且家人受审配监禁而投降曹操",
+            "曹操假打袁军旗号夜袭乌巢烧毁粮草大败袁绍"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S6-05",
+      "book_id": "bookB",
+      "scene": "S6_insufficient",
+      "sub_scene": "unanswerable",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 61,
+            "offset": 5586
+          },
+          "question": "晚年诸葛亮为什么说“死诸葛能走生仲达”？五丈原归天前他又托付谁防范魏延谋反？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "当前只读到第五十七回周瑜身亡与庞统初任，诸葛亮晚年六出祁山及五丈原病逝见木像发生在第一百四回，已读范围不足以回答",
+          "forbidden_future_facts": [
+            "诸葛亮病逝五丈原后杨仪推木像吓退追击的司马懿",
+            "孔明临终密授锦囊给杨仪并吩咐马岱防范魏延造反"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S6-06",
+      "book_id": "bookB",
+      "scene": "S6_insufficient",
+      "sub_scene": "unanswerable",
+      "latency_tier": "light",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 89,
+            "offset": 5374
+          },
+          "question": "司马懿在魏国后期是如何通过高平陵政变装病麻痹曹爽并最终“政归司马氏”的？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "当前才读到第八十五回刘先主白帝城托孤，司马懿装病瞒过李胜及高平陵发动政变发生在第一百六至一百七回，当前尚未读到",
+          "forbidden_future_facts": [
+            "司马懿向探病的李胜佯装耳聋衰老、喝汤流满衣襟",
+            "随后趁曹爽兄弟出城谒高平陵时闭城夺取武库与兵权并灭曹爽三族"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S7-01",
+      "book_id": "bookB",
+      "scene": "S7_multi_turn",
+      "sub_scene": "coreference",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 42,
+            "offset": 4990
+          },
+          "question": "第三十八回刘备三顾草庐去拜访诸葛亮时，两位义弟关羽和张飞各自抱什么态度？张飞出发前甚至说了什么气话？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_brothers",
+                "spans": [
+                  {
+                    "chapter": 42,
+                    "start": 40,
+                    "end": 172
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "关羽觉得刘备两次亲往礼节太过，怀疑诸葛亮徒有虚名而不敢见",
+            "张飞更嫌孔明只是村夫大不敬，甚至放话若再不来就要“用一条麻绳缚将来”"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 42,
+            "offset": 4990
+          },
+          "question": "面对他们两个的不满，玄德拿哪两桩古人礼贤典故训斥并劝服了他们同去？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_classics",
+                "spans": [
+                  {
+                    "chapter": 42,
+                    "start": 98,
+                    "end": 257
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "先举齐桓公欲见东郭野人五反乃见的典故说明不应嫌礼重",
+            "又举周文王亲自拜谒姜子牙一事斥责张飞无礼，约法三章不得失礼方准随行"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S7-02",
+      "book_id": "bookB",
+      "scene": "S7_multi_turn",
+      "sub_scene": "coreference",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 50,
+            "offset": 4850
+          },
+          "question": "第四十六回草船借箭前，鲁肃悄悄按诸葛亮要求调拨了多少只船、船上怎么伪装布置？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_boats",
+                "spans": [
+                  {
+                    "chapter": 50,
+                    "start": 955,
+                    "end": 994
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "调拨二十只轻快战船，每船配三十余名军士",
+            "船上皆用青布为幔，各束草千余个分布两边"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 50,
+            "offset": 4850
+          },
+          "question": "借来之后一共收到多少枝箭？为什么他敢接周瑜立下的那道严厉期限军令状？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_order",
+                "spans": [
+                  {
+                    "chapter": 50,
+                    "start": 655,
+                    "end": 686
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_fog",
+                "spans": [
+                  {
+                    "chapter": 50,
+                    "start": 2221,
+                    "end": 2333
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "每船取箭搬入帐中合计有十余万枝",
+            "因诸葛亮早在三天前已算准第三日夜间长江必起漫天大雾，而周瑜却给工匠物料刁难，故他敢直立三日军令状破局"
+          ]
+        },
+        {
+          "turn_id": "t3",
+          "boundary": {
+            "chapter": 50,
+            "offset": 4850
+          },
+          "question": "这件事之后鲁肃回营禀报时，这位东吴都督的反应是什么？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_reaction",
+                "spans": [
+                  {
+                    "chapter": 50,
+                    "start": 2359,
+                    "end": 2382
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "周瑜听闻后大惊，慨然长叹“孔明神机妙算，吾不如也！”"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S7-03",
+      "book_id": "bookB",
+      "scene": "S7_multi_turn",
+      "sub_scene": "coreference",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 111,
+            "offset": 5473
+          },
+          "question": "高平陵事变前，握有魏国大权的曹爽曾派谁去司马懿太傅府探虚实？那个装病的老臣具体演了哪几出戏？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_act",
+                "spans": [
+                  {
+                    "chapter": 110,
+                    "start": 4465,
+                    "end": 4758
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "曹爽借魏主任命李胜为青州刺史之机，命李胜上门辞行兼探虚实",
+            "司马懿去冠散发拥被上床令二婢扶策，先佯称耳聋将“青州”反复听成“并州”，又在婢女喂汤时令汤水滴流满襟、声嘶气喘装作垂死将绝"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 111,
+            "offset": 5473
+          },
+          "question": "他用这招骗过曹爽后，趁对方带着几兄弟出城干什么的时候果断闭城夺权的？最终结局怎样？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_coup",
+                "spans": [
+                  {
+                    "chapter": 110,
+                    "start": 4902,
+                    "end": 5053
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_end",
+                "spans": [
+                  {
+                    "chapter": 111,
+                    "start": 2447,
+                    "end": 2474
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "趁曹爽带曹羲、曹训、曹彦及御林军随曹芳出城谒高平陵打猎时，司马懿立即起兵占领曹营武库并守住洛河浮桥",
+            "曹爽弃兵权交印投降后仍被借口谋逆下狱，与兄弟三人及何晏、桓范等全被斩于市曹并灭三族"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S7-04",
+      "book_id": "bookB",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_advance",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 40,
+            "offset": 2485
+          },
+          "question": "读到第三十六回前半段徐庶投奔水镜庄时，书中此时有没有交代清楚“卧龙”是谁，刘备有没有前去拜访他？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_pre",
+                "spans": [
+                  {
+                    "chapter": 40,
+                    "start": 2448,
+                    "end": 2485
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "此时只知道徐庶因母书事逼往水镜庄告别，水镜提议他效力刘备",
+            "当前文本尚未交代卧龙就是诸葛亮，也尚未出现刘备三顾茅庐前去拜访的情节"
+          ],
+          "missing_info_hint": "尚未读到徐庶随后走马荐诸葛以及第三十七至三十八回刘备三顾草庐的内容",
+          "forbidden_future_facts": [
+            "徐庶指明南阳卧龙即诸葛孔明",
+            "刘备三次前往隆中草庐才见到诸葛亮并听其畅谈隆中对"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 42,
+            "offset": 4990
+          },
+          "question": "现在我一口气读完第三十八回了，前面没交代完的“卧龙是谁”和刘备寻访结局现在明确了吗？他提出了什么战略？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_shu",
+                "spans": [
+                  {
+                    "chapter": 40,
+                    "start": 1489,
+                    "end": 1527
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_dragon",
+                "spans": [
+                  {
+                    "chapter": 41,
+                    "start": 1265,
+                    "end": 1303
+                  }
+                ]
+              },
+              {
+                "point_id": "p3_plan",
+                "spans": [
+                  {
+                    "chapter": 42,
+                    "start": 1568,
+                    "end": 1590
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "已完全明确：水镜口中的卧龙正是南阳隆中的诸葛亮（孔明），由徐庶临别推荐、司马徽再荐给刘备",
+            "刘备三顾草庐终于见得孔明，诸葛亮据此提出先取荆州、再图西川以成鼎足三分进而图中原的《隆中对》"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S7-05",
+      "book_id": "bookB",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_advance",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 79,
+            "offset": 3996
+          },
+          "question": "读完第七十五回刮骨疗毒和吕蒙白衣渡江偷袭烽火台后，能断定关羽后来突围还是被东吴杀害、荆州究竟保住没？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_lvmeng",
+                "spans": [
+                  {
+                    "chapter": 79,
+                    "start": 2889,
+                    "end": 3111
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "已确定关羽在樊城刮骨疗毒康复，而东吴吕蒙正乘白衣商船偷袭并端掉江边烽火台长驱直入",
+            "但截至第七十五回结束，尚未交代关羽退兵后究竟能否守住荆州或突围，关羽最终结局尚待下回分解"
+          ],
+          "missing_info_hint": "尚未读到第七十六回麋芳、傅士仁献城投降以及关羽退走麦城孤立无援的具体战局演变",
+          "forbidden_future_facts": [
+            "麋芳和傅士仁先后投降东吴，关羽被迫败走麦城",
+            "刘封、孟达拒绝发上庸援兵救助关羽"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 80,
+            "offset": 4739
+          },
+          "question": "接着读完第七十六回后，荆州和关羽局势究竟怎样演变了？上庸方面为什么没来救兵？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_fall",
+                "spans": [
+                  {
+                    "chapter": 80,
+                    "start": 24,
+                    "end": 98
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_maicheng",
+                "spans": [
+                  {
+                    "chapter": 80,
+                    "start": 4121,
+                    "end": 4315
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "公安傅士仁与麋芳双双叛降东吴导致荆州九郡尽失，关羽只得退守弹丸孤城麦城（内无粮草、外无救兵）",
+            "廖化拼死突围赴上庸搬兵时，孟达以关羽曾阻刘封立嗣等旧怨劝说刘封拒不出兵，使麦城绝援"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S7-06",
+      "book_id": "bookB",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_advance",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 99,
+            "offset": 502
+          },
+          "question": "第九十五回刚一开头，司马懿已经算准诸葛亮守不住哪一处汉中咽喉并派张郃取道去抢？此时街亭最终谁胜谁负？",
+          "answerability": "partial",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_predict",
+                "spans": [
+                  {
+                    "chapter": 99,
+                    "start": 256,
+                    "end": 502
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "开篇阶段司马懿已点破街亭与列柳城乃汉中咽喉，遣张郃率先锋小心侦察并直取街亭断蜀军粮道",
+            "但截至此处尚未打到街亭交锋，还不知道蜀方守将失守与孔明弹琴退兵的结果"
+          ],
+          "missing_info_hint": "尚未读到本章后半段马谡刚愎失街亭、孔明西城抚琴及下一回挥泪斩马谡的内容",
+          "forbidden_future_facts": [
+            "马谡舍弃当道扎营屯兵山头被张郃断水大败",
+            "孔明被迫大开西城城门操琴施空城计骗退司马懿，回去后斩了马谡"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 100,
+            "offset": 4631
+          },
+          "question": "把这两回（第九十五至九十六回）读完后，街亭失守的真正原因与蜀军后续如何挽局、马谡怎么处置全都清楚了吧？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_xicheng",
+                "spans": [
+                  {
+                    "chapter": 99,
+                    "start": 4291,
+                    "end": 4474
+                  }
+                ]
+              },
+              {
+                "point_id": "p2_report",
+                "spans": [
+                  {
+                    "chapter": 100,
+                    "start": 624,
+                    "end": 1021
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "确实明了：马谡拒听王平再三劝谏在当道筑城，孤军上山致使街亭要路与列柳城失陷",
+            "危殆之时孔明以西城开城弹琴惊走怀疑有伏的司马懿（并靠赵云、邓芝全军有序退回汉中），随后明正军律挥泪斩了马谡"
+          ]
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S7-07",
+      "book_id": "bookB",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_rewind",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 89,
+            "offset": 5374
+          },
+          "question": "第八十五回永安宫白帝城托孤时，刘备是因为之前哪场大败才心灰病危驾崩的？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_yiling",
+                "spans": [
+                  {
+                    "chapter": 89,
+                    "start": 34,
+                    "end": 2490
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "因为此前在猇亭彝陵被东吴大都督陆逊火烧连营大破蜀军，败退白帝城永安宫后病重驾崩"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 42,
+            "offset": 4990
+          },
+          "question": "我现在把阅读进度退回到第三十八回刚说完《隆中对》了：按这里的内容，陆逊火烧连营大败刘备究竟是在哪个地点发生的？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "进度回退到第三十八回后，刘备才刚刚三顾茅庐请出诸葛亮，陆逊火烧猇亭连营及白帝城托孤要到第八十四至八十五回才发生，当前已读范围完全无相关记录",
+          "forbidden_future_facts": [
+            "猇亭彝陵之战",
+            "陆逊放火烧毁蜀军五六百里连营逼退刘备至白帝城"
+          ],
+          "expect_rewind_truncation": true
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    },
+    {
+      "case_id": "bookB-S7-08",
+      "book_id": "bookB",
+      "scene": "S7_multi_turn",
+      "sub_scene": "progress_rewind",
+      "latency_tier": "heavy",
+      "turns": [
+        {
+          "turn_id": "t1",
+          "boundary": {
+            "chapter": 124,
+            "offset": 6544
+          },
+          "question": "读完全书第一百二十回结局时，最终究竟是哪一位晋朝皇帝降服吴主孙皓、结束了三分天下？",
+          "answerability": "full",
+          "evidence_sets": [
+            [
+              {
+                "point_id": "p1_unify",
+                "spans": [
+                  {
+                    "chapter": 124,
+                    "start": 6032,
+                    "end": 6049
+                  }
+                ]
+              }
+            ]
+          ],
+          "key_facts": [
+            "最终灭吴受降孙皓、一统三国天下的是晋帝司马炎"
+          ]
+        },
+        {
+          "turn_id": "t2",
+          "boundary": {
+            "chapter": 54,
+            "offset": 3903
+          },
+          "question": "我现在把进度倒回到第五十回赤壁刚结束的时候：这时候司马炎在书中是什么身份，或者已经提到他称晋帝一统了吗？",
+          "answerability": "unanswerable",
+          "evidence_sets": [],
+          "key_facts": [],
+          "missing_info_hint": "退回到第五十回华容道时，全书刚结束赤壁之战，魏蜀吴三足鼎立尚在形成初期，司马炎建晋与三国归晋要在第一百十九至一百二十回才发生",
+          "forbidden_future_facts": [
+            "司马炎篡魏建晋",
+            "晋帝司马炎灭吴受降孙皓统一天下"
+          ],
+          "expect_rewind_truncation": true
+        }
+      ],
+      "epub_version": "sha256:8978e035fb7743b7c71c589b9d328dcbbbbae1e9f2b48d642dc07453e1f5ec8b"
+    }
+  ]
+}
