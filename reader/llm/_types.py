@@ -1,9 +1,10 @@
 # OpenAI 兼容接口协议类型、模型配置模型与请求异常。
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, TypeAlias, TypedDict
 
 
-ModelPayload: TypeAlias = dict[str, Any]  # 发往 /chat/completions 的请求字典（含 messages/tools/tool_choice 等）
+Provider: TypeAlias = Literal["openai", "codex", "antigravity"]
+ModelPayload: TypeAlias = dict[str, Any]  # 策略提供的请求字典（含 messages/tools/tool_choice 等）
 ModelMessage: TypeAlias = dict[str, Any]  # 对话消息字典（含 role/content/tool_calls/reasoning_content 等）
 ToolCall: TypeAlias = dict[str, Any]  # 模型返回的单个工具调用对象（含 id/type/function）
 
@@ -30,6 +31,7 @@ class ModelRequestError(RuntimeError):
 class PublicSettings(TypedDict):
     """暴露给浏览器前端的安全设置视图（绝不含 API Key 明文）。"""
 
+    provider: Provider
     base_url: str  # OpenAI 兼容服务根地址（不含末尾斜杠）
     has_api_key: bool  # 本地 .env 中是否已配置非空 API Key
     model: str  # 调用的模型 ID
@@ -40,12 +42,14 @@ class Settings:
     """服务端内部使用的完整模型配置（含明文 api_key）。"""
 
     base_url: str = "https://api.openai.com/v1"  # 模型服务 Base URL（远程强制 HTTPS，本机回环允许 HTTP）
-    api_key: str = ""  # Bearer Token 密钥（仅从 .env 读取，仅服务端发请求时使用）
+    api_key: str = field(default="", repr=False)
     model: str = ""  # 模型名称 ID
+    provider: Provider = "openai"
 
     def public(self) -> PublicSettings:
         # 浏览器需要知道有没有配置 Key，实际密钥只由服务端在发模型请求时使用。
         return {
+            "provider": self.provider,
             "base_url": self.base_url,
             "has_api_key": bool(self.api_key),
             "model": self.model,

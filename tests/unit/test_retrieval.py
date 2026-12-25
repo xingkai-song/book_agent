@@ -8,7 +8,7 @@ import numpy as np
 import numpy.typing as npt
 
 from reader.library import Block, BookStatus, Store
-from reader.retrieval import IndexWorker, retrieve, retrieve_keywords, retrieve_vectors
+from reader.retrieval import IndexWorker, ModelRuntime, retrieve, retrieve_keywords, retrieve_vectors
 from reader.retrieval._search import terms
 from tests.fixtures import FakeRetrievalRuntime, sample_book
 
@@ -35,10 +35,10 @@ class RetrievalSearchTest(unittest.TestCase):
         v_hit: bytes = np.asarray([1.0, 0.0], dtype="<f4").tobytes()
         v_other: bytes = np.asarray([0.0, 1.0], dtype="<f4").tobytes()
         return [
-            Block(0, 0, 0, 20, "第 1 章", "灯塔是父亲和沈岚约好的求救暗号。", v_hit),
-            Block(1, 1, 0, 15, "第 2 章", "信使在白石镇等了整整一天。", v_other),
-            Block(2, 2, 0, 18, "第 3 章", "北渡口是点亮灯塔后的会合地点。", v_other),
-            Block(3, 3, 0, 12, "第 4 章", "她从白石渡口登船。", v_other),
+            Block(0, 0, 0, 20, "灯塔是父亲和沈岚约好的求救暗号。", v_hit),
+            Block(1, 1, 0, 15, "信使在白石镇等了整整一天。", v_other),
+            Block(2, 2, 0, 18, "北渡口是点亮灯塔后的会合地点。", v_other),
+            Block(3, 3, 0, 12, "她从白石渡口登船。", v_other),
         ]
 
     def test_terms_tokenizes_cjk_unigrams_bigrams_and_latin(self) -> None:
@@ -52,7 +52,7 @@ class RetrievalSearchTest(unittest.TestCase):
         self.assertEqual(len(details["keywords"]), 1)
 
         many: list[Block] = [
-            Block(i, i, 0, 10, f"第 {i + 1} 章", f"线索出现第 {i} 次")
+            Block(i, i, 0, 10, f"线索出现第 {i} 次")
             for i in range(10)
         ]
         selected_many, details_many = retrieve_keywords(["线索"], many)
@@ -72,7 +72,7 @@ class RetrievalSearchTest(unittest.TestCase):
         self.assertEqual(len(selected_top2), 2)
 
         with self.assertRaises(RuntimeError):
-            retrieve_vectors("灯塔", [Block(0, 0, 0, 5, "第 1 章", "灯塔", None)], runtime)
+            retrieve_vectors("灯塔", [Block(0, 0, 0, 5, "灯塔", None)], runtime)
 
     def test_retrieve_hybrid_fuses_and_reranks_with_trace(self) -> None:
         runtime: VectorRuntimeStub = VectorRuntimeStub()
@@ -89,6 +89,18 @@ class RetrievalSearchTest(unittest.TestCase):
 
 
 class IndexWorkerTest(unittest.TestCase):
+    def test_automatic_commit_size_accounts_for_device_and_other_books(self) -> None:
+        with TemporaryDirectory() as tmp:
+            store = Store(Path(tmp))
+            book = store.import_book(sample_book())
+            gpu = ModelRuntime(Path(tmp), device="mps")
+            self.assertEqual(IndexWorker(store, gpu)._batch_size(), 160)
+            self.assertEqual(IndexWorker(store, ModelRuntime(Path(tmp), device="cpu"))._batch_size(), 16)
+            self.assertEqual(IndexWorker(store, gpu, batch_size=7)._batch_size(), 7)
+            store.claim_job()
+            store.save_batch(book["id"], 0, [b"vector"] * book["total"])
+            self.assertEqual(IndexWorker(store, gpu)._batch_size(), 32)
+
     def test_worker_indexes_in_batches_and_handles_missing_model_failure(self) -> None:
         with TemporaryDirectory() as tmp:
             store: Store = Store(Path(tmp))

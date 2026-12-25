@@ -86,6 +86,8 @@ def filter_safe_history(
 def prepare_reading(store: Store, book_id: str) -> Position:
     # 确认整书索引就绪，并读取本轮问答固定的已读边界。
     book: BookStatus = store.book(book_id)
+    if book["index_state"] == "outdated":
+        raise IndexUnavailable("索引需要更新，请在书架重新上传同一份 EPUB。")
     if book["index_state"] != "ready":
         message: str = "向量索引建立失败，请先重试。" if book["index_state"] == "failed" else "正在建立索引"
         raise IndexUnavailable(message)

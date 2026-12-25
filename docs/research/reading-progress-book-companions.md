@@ -21,4 +21,4 @@
 - **[Quill](https://github.com/MohammadAliUstad/Quill)** 是带混合检索的 Android EPUB 阅读器。按章节给候选设上限，但代码用零起始的 `lastChapterIndex` 加一后再作包含式比较，因此已建索引的下一章可进入候选。[RAG 候选过滤](https://github.com/MohammadAliUstad/Quill/blob/c05d750b8ea35ae1ef95941c72127021474c5860/aira/src/main/java/com/yugentech/quill/aira/rag/RagRetriever.kt#L553-L579)
 - **[BookOrbit](https://github.com/bookorbit/bookorbit)** 是自托管书库。官方文档描述的 iPhone 自由问答会从已读段落找证据，展示可跳转的原文，需要 Apple Intelligence 与 BookOrbit Premium。服务器另可预先生成整本书的故事指南，客户端再按进度展示人物及关系。问答边界以该文档为依据，客户端细节未经源码核对。[自由问答](https://bookorbit.app/ai/ios/#ask-a-question) · [故事指南](https://bookorbit.app/ai/story-guides/)
 
-本项目和 Empty 都可用字符边界限制检索和最近已读原文。本项目的边界由读者手动确认，并在单次问答内固定。现有验收设计可用同一道题在关键信息披露前后提问，分别核对回答所用的出处和范围。[本项目问答与验收设计](../../.scratch/reading-agent-tool-evaluation/spec.md)
+本项目和 Empty 都可用字符边界限制检索和最近已读原文。本项目的边界由读者手动确认，并在单次问答内固定。现有验收设计可用同一道题在关键信息披露前后提问，分别核对回答所用的出处和范围。[本项目问答与验收设计](../../.scratch/reading-evaluation/spec.md)

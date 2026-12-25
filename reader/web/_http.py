@@ -9,7 +9,7 @@ from typing import cast
 from urllib.parse import urlsplit
 
 from reader.library import BookStatus, IndexUnavailable, Position, ProgressLocked, Store, UnknownBook
-from reader.llm import ModelRequestError, SettingsFile
+from reader.llm import ModelRequestError, SettingsFile, request_model
 from reader.retrieval import IndexWorker
 from reader.strategies import Answerer, ConversationTurn, ReadingAnswerError, ReadingBoundary
 
@@ -105,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, store.books())
             return
         if path == "/api/settings":
-            self._json(200, self.reader_server.settings.load().public())
+            self._json(200, self.reader_server.settings.public())
             return
         match: re.Match[str] | None = BOOK_ROUTE.fullmatch(path)
         if match:
@@ -143,6 +143,17 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/settings":
             self._json(200, self.reader_server.settings.save(self._read_json()))
             return
+        if path == "/api/settings/test":
+            settings = self.reader_server.settings.preview(self._read_json())
+            reply = request_model(settings, {"messages": [
+                {"role": "system", "content": "这是连接测试。只回复 OK。"},
+                {"role": "user", "content": "请确认连接。"},
+            ]})
+            content = reply.get("content")
+            if not isinstance(content, str) or not content.strip():
+                raise ModelRequestError("服务未返回文字，请检查模型设置。")
+            self._json(200, {"ok": True})
+            return
         match: re.Match[str] | None = BOOK_ROUTE.fullmatch(path)
         if match:
             book_id: str
@@ -168,12 +179,31 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(question, str) or not (1 <= len(question.strip()) <= 600):
                     raise ValueError("请输入 1 至 600 字的问题。")
                 history: list[ConversationTurn] = self._parse_history(body.get("history"))
+                expected = self._boundary(body["boundary"]) if "boundary" in body else None
                 # 先占住这本书的已读位置，再进入 Ask。问答结束或抛异常时都会释放占用。
                 # 因此 Ask 读到的边界在整轮模型调用期间有效，修改同书进度会收到 409。
                 with store.hold_read_position(book_id):
+                    if expected is not None:
+                        current = store.book(book_id)
+                        if (expected["chapter"], expected["offset"]) != (current["progress_chapter"], current["progress_offset"]):
+                            self._json(409, {
+                                "error": "已读位置已变化，请确认最新位置后重新提问。",
+                                "code": "progress_changed",
+                                "book": current,
+                            })
+                            return
                     self._json(200, self.reader_server.answers.ask(book_id, question.strip(), history))
                 return
         self._json(404, {"error": "接口不存在。"})
+
+    @staticmethod
+    def _boundary(raw: object) -> ReadingBoundary:
+        if not isinstance(raw, dict):
+            raise ValueError("已读位置格式不正确。")
+        chapter, offset = raw.get("chapter"), raw.get("offset")
+        if type(chapter) is not int or type(offset) is not int or chapter < 0 or offset < 0:
+            raise ValueError("已读位置格式不正确。")
+        return {"chapter": chapter, "offset": offset}
 
     @staticmethod
     def _parse_history(raw: object) -> list[ConversationTurn]:
@@ -196,15 +226,10 @@ class Handler(BaseHTTPRequestHandler):
                 or not isinstance(boundary, dict)
             ):
                 raise ValueError("对话历史格式不正确。")
-            chapter: object = boundary.get("chapter")
-            offset: object = boundary.get("offset")
-            if type(chapter) is not int or type(offset) is not int or chapter < 0 or offset < 0:
-                raise ValueError("对话历史格式不正确。")
-            parsed_boundary: ReadingBoundary = {"chapter": chapter, "offset": offset}
             turns.append({
                 "question": question.strip(),
                 "answer": answer.strip(),
-                "boundary": parsed_boundary,
+                "boundary": Handler._boundary(boundary),
             })
         return turns
 

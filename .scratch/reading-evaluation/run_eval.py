@@ -4,14 +4,16 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 from pathlib import Path
 import re
-import shutil
+import sqlite3
 import statistics
 import sys
 import tempfile
@@ -34,7 +36,6 @@ from reader.web import ReaderServer  # noqa: E402
 DATASET_PATH = EVAL_DIR / "dataset.json"
 EVAL_STORE_DIR = EVAL_DIR / "eval_store"
 RUNS_DIR = EVAL_DIR / "runs"
-BOOK_B_EPUB = REPO_ROOT / "books_example" / "三国演义.epub"
 DEFAULT_JUDGE_MODEL = "deepseek-v4-pro"
 
 
@@ -140,57 +141,50 @@ def make_proxy_server(state: ProxyState) -> ThreadingHTTPServer:
 def prepare_eval_store(*, device: str | None = None) -> tuple[Store, ModelRuntime]:
     EVAL_STORE_DIR.mkdir(parents=True, exist_ok=True)
     db_path = EVAL_STORE_DIR / "library.sqlite3"
-    if not db_path.exists():
-        shutil.copy2(REPO_ROOT / "data" / "library.sqlite3", db_path)
+    shelf = REPO_ROOT / "data" / "library.sqlite3"
+    if not db_path.exists() and shelf.is_file():
+        # SQLite 在线备份会包含已提交但尚未合并到主文件的 WAL 记录。
+        with closing(sqlite3.connect(shelf.as_uri() + "?mode=ro", uri=True)) as source, closing(sqlite3.connect(db_path)) as dest:
+            source.backup(dest)
         print(f"Copied base SQLite DB to {db_path}")
 
     dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
-    book_a_id = dataset["books"]["bookA"]["sqlite_book_id"]
-    book_b_id = dataset["books"]["bookB"]["sqlite_book_id"]
-
     store = Store(EVAL_STORE_DIR)
     runtime = ModelRuntime(REPO_ROOT / "models", device=device)  # type: ignore[arg-type]
+    existing = {book["id"]: book for book in store.books()}
+    pending = {}
+    for name, meta in dataset["books"].items():
+        book_id = meta["sqlite_book_id"]
+        status = existing.get(book_id)
+        # 过期任务不会被后台领取。用冻结评测集指定的原文件重新导入，避免一直等待。
+        if status is None or status["index_state"] == "outdated":
+            raw = (REPO_ROOT / meta["epub_path"]).read_bytes()
+            digest = sha256(raw).hexdigest()
+            if digest[:32] != book_id or f"sha256:{digest}" != meta["epub_sha256"]:
+                raise RuntimeError(f"{name} EPUB 与评测集版本不一致。")
+            status = store.import_book(raw)
+        if status["index_state"] == "failed":
+            status = store.retry(book_id)
+        if status["index_state"] != "ready":
+            pending[name] = book_id
 
-    # Verify Book A
-    st_a = store.book(book_a_id)
-    if st_a["index_state"] != "ready":
-        raise RuntimeError(f"Expected Book A {book_a_id} to be ready, got {st_a['index_state']}")
-
-    # Ensure Book B is imported & indexed
-    existing_ids = {b["id"] for b in store.books()}
-    if book_b_id not in existing_ids:
-        print(f"Importing Book B ({BOOK_B_EPUB.name}) into eval_store...")
-        st_b = store.import_book(BOOK_B_EPUB.read_bytes())
-        assert st_b["id"] == book_b_id, (st_b["id"], book_b_id)
-    else:
-        st_b = store.book(book_b_id)
-
-    if st_b["index_state"] == "failed":
-        st_b = store.retry(book_b_id)
-
-    if st_b["index_state"] != "ready":
-        print(f"Indexing Book B in eval_store ({st_b['indexed']}/{st_b['total']} blocks)...")
+    if pending:
         worker = IndexWorker(store, runtime)
         worker.start()
-        worker.wake()
-        t0 = time.monotonic()
         try:
-            while True:
-                st_b = store.book(book_b_id)
-                print(
-                    f"  Book B index: {st_b['index_state']} ({st_b['indexed']}/{st_b['total']}, "
-                    f"{int(time.monotonic() - t0)}s)",
-                    flush=True,
-                )
-                if st_b["index_state"] == "ready":
-                    break
-                if st_b["index_state"] == "failed":
-                    raise RuntimeError(f"Book B indexing failed: {st_b.get('index_error')}")
-                time.sleep(2.5)
+            while pending:
+                for name, book_id in list(pending.items()):
+                    status = store.book(book_id)
+                    state = status["index_state"]
+                    print(f"{name}: {state} ({status['indexed']}/{status['total']})", flush=True)
+                    if state == "ready":
+                        del pending[name]
+                    elif state not in ("queued", "building"):
+                        raise RuntimeError(f"{name} 索引不可用，{status.get('index_error') or state}")
+                if pending:
+                    time.sleep(2.5)
         finally:
             worker.close()
-    else:
-        print(f"Eval store ready: Book A ({st_a['total']} blocks), Book B ({st_b['total']} blocks)")
 
     return store, runtime
 
@@ -431,7 +425,7 @@ def run_stage1(
     device: str | None = None,
 ) -> Path:
     dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
-    real_settings = SettingsFile(REPO_ROOT / "data", REPO_ROOT / ".env").load()
+    real_settings = SettingsFile(REPO_ROOT / "data", REPO_ROOT / ".env").load("openai")
     if not real_settings.api_key:
         raise RuntimeError("Missing BOOK_AGENT_API_KEY in .env")
 
@@ -687,7 +681,7 @@ def call_judge_api(settings: Settings, judge_model: str, user_payload: dict[str,
 def run_stage2(run_id: str, *, judge_model: str = DEFAULT_JUDGE_MODEL, max_workers: int = 6) -> Path:
     dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
     case_map = {c["case_id"]: c for c in dataset["cases"]}
-    real_settings = SettingsFile(REPO_ROOT / "data", REPO_ROOT / ".env").load()
+    real_settings = SettingsFile(REPO_ROOT / "data", REPO_ROOT / ".env").load("openai")
 
     run_dir = RUNS_DIR / run_id
     stage1_path = run_dir / "stage1.jsonl"
@@ -711,7 +705,6 @@ def run_stage2(run_id: str, *, judge_model: str = DEFAULT_JUDGE_MODEL, max_worke
             {
                 "number": ev["number"],
                 "chapter": ev["chapter"],
-                "title": ev["title"],
                 "text": ev["text"],
             }
             for ev in (resp.get("evidence") or [])

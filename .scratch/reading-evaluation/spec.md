@@ -1,6 +1,6 @@
 # 伴读问答评测规范
 
-本文档定义书伴（`book_agent`）**伴读策略**的统一评测指标、双书目与 7 类场景题库规格、题目与运行日志 Schema、评分校准流程以及相对 `base` baseline 的晋级门禁。本规范继承并替代旧版单轮对照草稿 [伴读问答多工具测试规格](../reading-agent-tool-evaluation/spec.md)，用语遵循 [项目术语表](../../GLOSSARY.md)。
+本文档定义书伴（`book_agent`）**伴读策略**的统一评测指标、双书目与 7 类场景题库规格、题目与运行日志 Schema、评分校准流程以及相对 `base` baseline 的晋级门禁。用语遵循 [项目术语表](../../GLOSSARY.md)。
 
 ---
 

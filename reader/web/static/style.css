@@ -22,7 +22,7 @@
 [hidden] { display: none !important; }
 html { height: 100%; }
 body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); font: 14px/1.55 var(--sans); }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled, textarea:disabled { cursor: default; }
 button:disabled { opacity: .46; }
@@ -169,7 +169,8 @@ progress::-moz-progress-bar { background-color: #55786c; border-radius: 8px; }
 .ask-note { color: var(--muted); }
 .ask-error { border-color: #e7d0c8; background: #fff5ef; color: var(--error); }
 .answer-sources { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.answer-sources h3 { color: var(--muted); font-size: 12px; font-weight: 650; }
+.evidence-list[open] { padding-bottom: 8px; }
+.evidence-list .evidence-entry { margin: 0 8px 4px; }
 /* renderResult 给新插入的答案加 answer-reveal，starting-style 负责提供进入时的起始值。 */
 .answer-copy.answer-reveal { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
 .answer-sources.answer-reveal { transition: opacity 150ms var(--ease-out) 40ms; }
@@ -185,7 +186,7 @@ progress::-moz-progress-bar { background-color: #55786c; border-radius: 8px; }
 /* 行内编号是跳转按钮，证据原文与每次工具调用的详细结果用原生 details 折叠。 */
 .inline-source { border: 0; background: var(--soft-accent); color: var(--accent); border-radius: 5px; padding: 0 5px; margin-inline: 2px; vertical-align: baseline; font-size: 11px; font-weight: 650; }
 @media (hover: hover) and (pointer: fine) { .inline-source:hover { background: #d6e4d8; } }
-.evidence-entry, .trace-details { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); margin-top: 8px; }
+.evidence-list, .evidence-entry, .trace-details { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); margin-top: 8px; }
 summary { cursor: pointer; font-size: 12px; font-weight: 650; padding: 9px 10px; }
 .evidence-entry p { margin: 0 10px 10px; white-space: pre-wrap; color: var(--muted); font: 13px/1.7 var(--serif); overflow-wrap: anywhere; }
 .evidence-entry .button { margin: 0 9px 8px; min-height: 30px; padding: 3px 8px; }
@@ -225,7 +226,7 @@ summary { cursor: pointer; font-size: 12px; font-weight: 650; padding: 9px 10px;
   clip-path: polygon(50% 13%, 87% 49%, 77% 59%, 57% 39%, 57% 88%, 43% 88%, 43% 39%, 23% 59%, 13% 49%);
 }
 .ask-send:disabled .ask-send-icon { visibility: hidden; }
-.settings-fields input:not([type="checkbox"]) { background: var(--paper); border: 1px solid #c9cbbd; border-radius: 8px; padding: 9px 10px; width: 100%; }
+.settings-fields input:not([type="checkbox"]), .settings-fields select { background: var(--paper); border: 1px solid #c9cbbd; border-radius: 8px; padding: 9px 10px; width: 100%; }
 
 /* feedback 贴近对应输入或正文，notice 是全局浮层。JS 用 data-error 切换错误颜色。 */
 .feedback { color: var(--muted); margin: 0 0 14px; font-size: 13px; }
@@ -239,7 +240,9 @@ dialog::backdrop { background: #252a2260; }
 .settings-fields .muted { font-size: 12px; }
 .settings-fields label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
 .settings-fields .check-row { display: flex; align-items: center; font-weight: 500; }
-.settings-fields .primary { justify-self: start; }
+.settings-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.settings-fields .feedback { margin: 0; }
+#provider-hint { margin-top: -6px; }
 .drawer-scrim { display: none; }
 
 /* 与 app.js 的 phoneLayout 一致。窄屏由正文占满宽度，两侧面板改为滑入的抽屉。 */

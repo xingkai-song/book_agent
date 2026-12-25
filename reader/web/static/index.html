@@ -107,17 +107,28 @@
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form id="settings-form" class="settings-form">
       <div class="pane-heading">
-        <h2 id="settings-title">模型设置</h2>
+        <h2 id="settings-title">AI 设置</h2>
         <button class="button quiet" id="settings-close" type="button">关闭</button>
       </div>
       <div class="settings-fields">
-        <p class="muted">配置 OpenAI 兼容模型接口。提问时，选中的已读原文和当前对话历史会发送给此模型服务。</p>
-        <label>Base URL<input id="base-url" type="url" placeholder="https://api.openai.com/v1" required></label>
+        <label>AI 服务
+          <select id="ai-provider" aria-describedby="provider-hint">
+            <option value="openai">OpenAI 兼容接口</option>
+            <option value="codex">Codex SDK</option>
+            <option value="antigravity">Antigravity CLI</option>
+          </select>
+        </label>
+        <p id="provider-hint" class="muted"></p>
+        <label id="base-url-row">Base URL<input id="base-url" type="url" placeholder="https://api.openai.com/v1" required></label>
         <label>模型名<input id="model-name" type="text" maxlength="200" placeholder="服务商提供的模型 ID"></label>
-        <label>API Key<input id="api-key" type="password" maxlength="2000" autocomplete="off"></label>
+        <label id="api-key-row">API Key<input id="api-key" type="password" maxlength="2000" autocomplete="off"></label>
         <label class="check-row" id="clear-key-row" hidden><input id="clear-key" type="checkbox">清除已保存的 API Key</label>
+        <p class="muted">提问会将已读片段、问题和相关对话发送给所选服务。测试连接只发送一条测试消息。</p>
         <p id="settings-status" class="feedback" role="status" hidden></p>
-        <button class="button primary" type="submit">保存设置</button>
+        <div class="settings-actions">
+          <button class="button secondary" id="test-connection" type="button">测试连接</button>
+          <button class="button primary" id="save-settings" type="submit">保存设置</button>
+        </div>
       </div>
     </form>
   </dialog>

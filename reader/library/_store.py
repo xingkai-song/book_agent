@@ -12,19 +12,23 @@ from typing import cast
 
 from ._epub import Book, parse_epub, split_chapter
 from ._types import (
-    Block, BookContents, BookStatus, ChapterBody, ChapterEntry,
+    Block, BookContents, BookFormatError, BookStatus, ChapterBody, ChapterEntry,
     Position, ProgressLocked, UnknownBook,
 )
 
 
 # books 存书籍元数据、已读位置与索引进度。chapters 存正文，blocks 只存位置和向量。
 # 每个检索块用书籍 ID 与块号唯一定位，块号在一本书内按正文顺序递增。
+# 改变正文筛选、切块规则或向量模型时递增。未记录版本的旧书按 v1 处理。
+CURRENT_INDEX_VERSION = 2
 SCHEMA: str = """
 CREATE TABLE IF NOT EXISTS books (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL,
   cover BLOB, cover_type TEXT, chapter_count INTEGER NOT NULL,
   progress_chapter INTEGER NOT NULL DEFAULT 0,
   progress_offset INTEGER NOT NULL DEFAULT 0,
+  progress_revision INTEGER NOT NULL DEFAULT 0,
+  index_version INTEGER NOT NULL DEFAULT 1,
   total INTEGER NOT NULL, indexed INTEGER NOT NULL DEFAULT 0,
   index_state TEXT NOT NULL DEFAULT 'queued', index_error TEXT,
   imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -47,11 +51,11 @@ CREATE INDEX IF NOT EXISTS book_block_chapter ON blocks(book_id, chapter, start)
 
 BOOK_FIELDS: str = """
 id, title, author, chapter_count, cover_type IS NOT NULL AS has_cover,
-progress_chapter, progress_offset, total, indexed, index_state, index_error
+progress_chapter, progress_offset, progress_revision, index_version, total, indexed, index_state, index_error
 """
 # SQLite 的 substr 从 1 开始，传入 start + 1 后才和 Python 的 text[start:end] 对齐。
 BLOCK_FIELDS: str = """
-b.number, b.chapter, b.start, b.end, c.title, substr(c.text, b.start + 1, b.end - b.start)
+b.number, b.chapter, b.start, b.end, substr(c.text, b.start + 1, b.end - b.start)
 """
 # 候选必须属于同一本书，且整块都读完。恰好在已读位置结束的块也算完整已读。
 COMPLETE_BLOCKS: str = "b.book_id=? AND (b.chapter < ? OR (b.chapter = ? AND b.end <= ?))"
@@ -76,6 +80,17 @@ class Store:
             # WAL 便于请求线程读取时让后台提交索引。重启会重排未完成任务，已保存的批次继续有效。
             db.execute("PRAGMA journal_mode = WAL")
             db.executescript(SCHEMA)
+            db.execute("BEGIN IMMEDIATE")
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(books)")}
+            if "index_version" not in columns:
+                db.execute("ALTER TABLE books ADD COLUMN index_version INTEGER NOT NULL DEFAULT 1")
+            if "progress_revision" not in columns:
+                db.execute("ALTER TABLE books ADD COLUMN progress_revision INTEGER NOT NULL DEFAULT 0")
+            # 旧索引可能含目录。允许继续阅读，但不能用旧块回答或续建旧任务。
+            db.execute(
+                "UPDATE books SET index_state='outdated', index_error=NULL WHERE index_version < ?",
+                (CURRENT_INDEX_VERSION,),
+            )
             db.execute("UPDATE books SET index_state = 'queued' WHERE index_state = 'building'")
 
     @contextmanager
@@ -91,11 +106,11 @@ class Store:
             db.close()
 
     def import_book(self, data: bytes) -> BookStatus:
-        # 按原始文件内容去重。再次导入同一份 EPUB 可以继续使用已有的已读位置和索引。
+        # 当前版本的同一份 EPUB 直接复用，旧版本必须重新解析以应用新的正文筛选规则。
         book_id: str = sha256(data).hexdigest()[:32]
         with self.connect() as db:
-            existing: sqlite3.Row | None = db.execute("SELECT id FROM books WHERE id = ?", (book_id,)).fetchone()
-        if existing:
+            existing = db.execute("SELECT index_version FROM books WHERE id=?", (book_id,)).fetchone()
+        if existing and existing["index_version"] >= CURRENT_INDEX_VERSION:
             return self.book(book_id)
 
         book: Book = parse_epub(data)
@@ -121,16 +136,28 @@ class Store:
                 for start, end in split_chapter(text):
                     blocks.append((book_id, len(blocks), number, start, end))
 
-        # 解析在事务外完成。若两次上传并行，只有成功插入书籍的请求写入章节与块。
-        # 三张表在同一事务提交，书架显示出这本书时，后台就能读取对应的块。
+        # 并发上传时只有首次插入或首次升级成功的请求写入块，读者的已读位置原样保留。
         with self.connect() as db:
             result: sqlite3.Cursor = db.execute(
-                "INSERT OR IGNORE INTO books(id, title, author, cover, cover_type, chapter_count, total) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (book_id, book.title, book.author, book.cover, book.cover_type, len(chapters), len(blocks)),
+                """INSERT OR IGNORE INTO books(id, title, author, cover, cover_type, chapter_count, total, index_version)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (book_id, book.title, book.author, book.cover, book.cover_type, len(chapters), len(blocks), CURRENT_INDEX_VERSION),
             )
             if result.rowcount:
                 db.executemany("INSERT INTO chapters VALUES (?, ?, ?, ?, ?, ?, ?)", chapters)
-                db.executemany("INSERT INTO blocks(book_id, number, chapter, start, end) VALUES (?, ?, ?, ?, ?)", blocks)
+            else:
+                updated = db.execute(
+                    """UPDATE books SET index_version=?, total=?, indexed=0, index_state='queued', index_error=NULL
+                       WHERE id=? AND index_version < ?""",
+                    (CURRENT_INDEX_VERSION, len(blocks), book_id, CURRENT_INDEX_VERSION),
+                )
+                if not updated.rowcount:
+                    return self.book(book_id)
+                originals = db.execute("SELECT text FROM chapters WHERE book_id=? ORDER BY number", (book_id,))
+                if [row["text"] for row in originals] != chapter_texts:
+                    raise BookFormatError("新旧正文坐标不一致，已保留原书和阅读进度。")
+                db.execute("DELETE FROM blocks WHERE book_id=?", (book_id,))
+            db.executemany("INSERT INTO blocks(book_id, number, chapter, start, end) VALUES (?, ?, ?, ?, ?)", blocks)
         return self.book(book_id)
 
     def books(self) -> list[BookStatus]:
@@ -223,7 +250,7 @@ class Store:
             if row is None or not 0 <= position.offset <= row["length"]:
                 raise ValueError("已读位置超出正文。")
             db.execute(
-                "UPDATE books SET progress_chapter=?, progress_offset=? WHERE id=?",
+                "UPDATE books SET progress_chapter=?, progress_offset=?, progress_revision=progress_revision+1 WHERE id=?",
                 (position.chapter, position.offset, book_id),
             )
         return self.book(book_id)
@@ -322,8 +349,8 @@ class Store:
             ).fetchone()
         if row is None:
             return None
-        number, chapter, start, _end, title, text = row
-        return Block(number, chapter, start, boundary.offset, title, text[:boundary.offset - start], None)
+        number, chapter, start, _end, text = row
+        return Block(number, chapter, start, boundary.offset, text[:boundary.offset - start], None)
 
     def recent_blocks(self, book_id: str, boundary: Position, count: int) -> list[Block]:
         # 倒序取离边界最近的 count 块。当前章只要求块的起点已读，允许边界落在块内部。
@@ -336,11 +363,11 @@ class Store:
                 (book_id, boundary.chapter, boundary.chapter, boundary.offset, count),
             ).fetchall()
         result: list[Block] = []
-        for number, chapter, start, end, title, text in reversed(rows):
+        for number, chapter, start, end, text in reversed(rows):
             # 还原阅读顺序，把当前章的块裁到已读边界，只把已读前缀交给调用方。
             # 例如块 [80, 150) 遇到 offset=120 时，仅返回 [80, 120)。
             end = min(end, boundary.offset) if chapter == boundary.chapter else end
-            result.append(Block(number, chapter, start, end, title, text[:end - start]))
+            result.append(Block(number, chapter, start, end, text[:end - start]))
         return result
 
     def recent_blocks_by_chars(self, book_id: str, boundary: Position, max_chars: int) -> list[Block]:
@@ -357,10 +384,10 @@ class Store:
                     ORDER BY b.number DESC""",
                 (book_id, boundary.chapter, boundary.chapter, boundary.offset),
             )
-            for number, chapter, start, end, title, text in rows:
+            for number, chapter, start, end, text in rows:
                 end = min(end, boundary.offset) if chapter == boundary.chapter else end
                 chunk_text: str = text[:end - start]
-                selected.append(Block(number, chapter, start, end, title, chunk_text))
+                selected.append(Block(number, chapter, start, end, chunk_text))
                 total_chars += len(chunk_text)
                 if total_chars >= max_chars:
                     break

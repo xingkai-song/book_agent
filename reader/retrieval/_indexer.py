@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from reader.library import Store
 
-from ._runtime import RetrievalRuntime
+from ._runtime import ModelRuntime, RetrievalRuntime
 
 if TYPE_CHECKING:
     import numpy as np
@@ -21,10 +21,10 @@ LOG: logging.Logger = logging.getLogger(__name__)
 class IndexWorker:
     """后台向量建库守护线程（Layer 1）：持续领取 queued 书籍并分批编码提交，支持断点续传。"""
 
-    def __init__(self, store: Store, runtime: RetrievalRuntime, batch_size: int = 16) -> None:
+    def __init__(self, store: Store, runtime: RetrievalRuntime, batch_size: int | None = None) -> None:
         self.store: Store = store  # 书库存储实例，用于领取任务和批量保存向量
         self.runtime: RetrievalRuntime = runtime  # 向量编码运行时
-        self.batch_size: int = batch_size  # 每批送入编码的检索块数量
+        self.batch_size = batch_size  # 可显式指定每次提交的块数，模型内部仍分小批推理
         self._wake: Event = Event()  # 唤醒信号：导入新书或失败重试时立即触发扫描
         self._stop: Event = Event()  # 停止信号：服务退出时通知后台线程安全收敛
         self._thread: Thread = Thread(target=self._run, name="book-indexer", daemon=True)  # 后台索引线程句柄
@@ -56,10 +56,20 @@ class IndexWorker:
                 detail: str = str(error) if isinstance(error, FileNotFoundError) else "本地向量模型运行失败。请检查模型文件和运行环境后重试。"
                 self.store.fail_job(book_id, detail)
 
+    def _batch_size(self) -> int:
+        if self.batch_size is not None:
+            return self.batch_size
+        if not isinstance(self.runtime, ModelRuntime) or self.runtime._device() != "mps":
+            return 16
+        # FlagEmbedding 每次 encode 都试算第一小批。合并提交可减少试算和补齐。
+        # 已有可问答书籍时缩短持有模型锁的时间，让其他书的查询能穿插执行。
+        return 32 if any(b["index_state"] == "ready" for b in self.store.books()) else 160
+
     def _index(self, book_id: str) -> None:
+        batch_size = self._batch_size()
         while not self._stop.is_set():
             # 每次从已提交进度继续。先在事务外计算，再由 Store 一次提交向量及新进度。
-            rows: list[sqlite3.Row] = self.store.index_batch(book_id, self.batch_size)
+            rows: list[sqlite3.Row] = self.store.index_batch(book_id, batch_size)
             if not rows:
                 raise RuntimeError("索引任务没有可处理的正文块。")
             vectors: NDArray[np.float32] = self.runtime.embed([row["text"] for row in rows])

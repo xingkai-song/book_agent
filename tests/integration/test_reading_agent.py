@@ -75,6 +75,46 @@ class ReadingAgentTest(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_partial_heading_and_chapter_metadata_cannot_leak(self) -> None:
+        with self.store.connect() as db:
+            db.execute("UPDATE chapters SET title='第一章 密码青檀', group_title='秘密卷名'")
+            db.execute("UPDATE chapters SET text='第一章 密码青檀' || substr(text,9) WHERE number=10")
+        self.store.mark(self.book_id, Position(10, 3))
+        self.assertEqual(self.store.chapter(self.book_id, 10)["title"], "第一章 密码青檀")
+        self.replies.append({"content": "目前无法判断。"})
+        status, result = self.ask("密码是什么？")
+        self.assertEqual(status, 200)
+        sent = json.loads(self.requests[0]["messages"][-1]["content"])
+        self.assertEqual(sent["recent_passages"][-1]["text"], "第一章")
+        for data in (sent, result["evidence"], result["retrieval"]):
+            serialized = json.dumps(data, ensure_ascii=False)
+            for forbidden in ('"title"', "青檀", "秘密卷名"):
+                self.assertNotIn(forbidden, serialized)
+
+    def test_obsolete_index_blocks_questions_before_retrieval(self) -> None:
+        with self.store.connect() as db:
+            db.execute("UPDATE books SET index_state='outdated', index_version=1")
+        status, result = self.ask()
+        self.assertEqual(status, 409)
+        self.assertIn("重新上传", result["error"])
+        self.assertFalse(self.runtime.queries)
+        self.assertFalse(self.requests)
+
+    def test_stale_question_returns_latest_progress_without_inference(self) -> None:
+        question = "她为什么改道？"
+        for bad in (None, {}, {"chapter": True, "offset": 1}, {"chapter": 0, "offset": -1}):
+            self.assertEqual(self.post("ask", {"question": question, "boundary": bad})[0], 400)
+        status, conflict = self.post("ask", {"question": question, "boundary": {"chapter": 9, "offset": 0}})
+        self.assertEqual(status, 409)
+        self.assertEqual(conflict["code"], "progress_changed")
+        self.assertEqual(conflict["book"], self.store.book(self.book_id))
+        self.assertFalse(self.requests)
+        self.assertFalse(self.runtime.queries)
+        self.replies.append({"content": "灯塔暗号。"})
+        latest = {"chapter": 10, "offset": self.offset}
+        self.assertEqual(self.post("ask", {"question": question, "boundary": latest})[0], 200)
+        self.assertEqual(len(self.requests), 1)
+
     def test_base_strategy_runs_single_llm_call_with_recent_and_hybrid_search(self) -> None:
         self.replies.append({"content": "沈岚因纸条上的灯塔暗号改道 [1]，灯塔是约定好的求救暗号 [2]。"})
         status, result = self.ask("灯塔暗号")
@@ -167,6 +207,46 @@ class ReadingAgentTest(unittest.TestCase):
         self.assertEqual(result["retrieval"]["model_requests"], 0)
         self.assertEqual(result["retrieval"]["call_count"], 0)
         self.assertEqual(len(self.requests), 0)
+
+    def test_history_stops_at_first_unsafe_turn_before_taking_last_six(self) -> None:
+        history: list[ConversationTurn] = [
+            {"question": f"问题{i}", "answer": f"回答{i}", "boundary": {"chapter": 0, "offset": i}}
+            for i in range(1, 9)
+        ]
+        # 最后一轮虽然坐标安全，但它依赖已越界的前一轮，不能重新进入上下文。
+        history.extend([
+            {"question": "越界", "answer": "未读内容", "boundary": {"chapter": 10, "offset": self.offset + 1}},
+            {"question": "后续", "answer": "依赖越界内容", "boundary": {"chapter": 0, "offset": 1}},
+        ])
+        self.replies.append({"content": "回答 [1]"})
+        status, _ = self.ask(history=history)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.requests[0]["messages"][1:-1], [
+            {"role": role, "content": f"{prefix}{i}"}
+            for i in range(3, 9)
+            for role, prefix in (("user", "问题"), ("assistant", "回答"))
+        ])
+
+    def test_empty_model_reply_returns_sent_evidence_and_releases_progress(self) -> None:
+        self.replies.extend([{"content": "  "}, {"content": "灯塔是求救暗号 [1]。"}])
+        status, failure = self.ask()
+        self.assertEqual(status, 502)
+        self.assertIn("空的回答", failure["error"])
+        self.assertEqual(failure["retrieval"]["model_requests"], 1)
+        sent = json.loads(self.requests[0]["messages"][-1]["content"])
+        self.assertEqual(
+            [(ev["number"], ev["text"]) for ev in failure["evidence"]],
+            [(p["number"], p["text"]) for p in sent["recent_passages"] + sent["retrieved_passages"]],
+        )
+        self.assertNotIn("未读密信", json.dumps(failure, ensure_ascii=False))
+        # 异常退出也要释放同书的已读位置，重试时按回退后的边界重新检索。
+        boundary: dict[str, object] = {"chapter": 1, "offset": 0}
+        self.assertEqual(self.post("progress", boundary)[0], 200)
+        status, retry = self.ask()
+        self.assertEqual(status, 200)
+        self.assertEqual(retry["boundary"], boundary)
+        self.assertEqual([item["chapter"] for item in retry["evidence"]], [0])
+        self.assertNotIn("改道", json.dumps(self.requests[1], ensure_ascii=False))
 
     def test_progress_is_fixed_until_answer_finishes(self) -> None:
         progress_responses: list[int] = []

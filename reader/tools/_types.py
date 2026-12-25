@@ -17,7 +17,6 @@ class Evidence(TypedDict):
     number: int  # 本次问答内唯一引用编号（1-based，对应答案中的 [1]、[2]）
     block: int  # 全书检索块展示编号（1-based，由 Block.id + 1 转换而来）
     chapter: int  # 所属章节编号（0-based，供前端精确跳章定位）
-    title: str  # 所属章节标题
     start: int  # 原文起点在所属章节内的字符偏移（含，[start, end)）
     end: int  # 原文终点在所属章节内的字符偏移（不含；若为当前章被截断的最近块，则为已读 offset）
     text: str  # 实际交给模型的已读原文片段
@@ -29,7 +28,6 @@ class ModelPassage(TypedDict):
 
     number: int  # 引用编号（1-based，与 Evidence.number 一致，模型用 [n] 引用）
     chapter: int  # 章节展示编号（注意：已转为 1-based，便于模型按人类习惯理解「第几节」）
-    title: str  # 章节标题
     text: str  # 原文正文（不包含内部定位偏移 start/end）
 
 

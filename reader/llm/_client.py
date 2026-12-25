@@ -5,6 +5,7 @@ from typing import IO, Any, cast
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from ._sdk import request_sdk
 from ._types import ModelMessage, ModelPayload, ModelRequestError, Settings
 
 
@@ -16,6 +17,8 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 def request_model(settings: Settings, payload: ModelPayload) -> ModelMessage:
+    if settings.provider in ("codex", "antigravity"):
+        return request_sdk(settings, payload)
     # 将消息列表和工具声明发给 OpenAI 兼容端点，每次取 choices[0].message。
     if not settings.api_key or not settings.model:
         raise ValueError("请先在设置中配置 API Key 和模型名。")

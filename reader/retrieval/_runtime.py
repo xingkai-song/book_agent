@@ -35,9 +35,11 @@ class ModelRuntime:
         self._lock: Lock = Lock()
 
     def _device(self) -> Device:
+        if self.device is not None:
+            return self.device
         import torch
 
-        return self.device or ("mps" if torch.backends.mps.is_available() else "cpu")
+        return "mps" if torch.backends.mps.is_available() else "cpu"
 
     def embed(self, texts: list[str]) -> NDArray[np.float32]:
         import numpy as np

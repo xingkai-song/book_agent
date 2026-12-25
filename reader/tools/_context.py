@@ -33,7 +33,7 @@ class ReadingContext:
                     vector_bytes: bytes = self.runtime.embed([partial.text])[0].astype("<f4", copy=False).tobytes()
                     partial = Block(
                         partial.id, partial.chapter, partial.start, partial.end,
-                        partial.title, partial.text, vector_bytes,
+                        partial.text, vector_bytes,
                     )
                 blocks.append(partial)
             self._blocks_cache[include_vectors] = blocks

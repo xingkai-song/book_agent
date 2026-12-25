@@ -22,7 +22,6 @@ class RankedCandidate(TypedDict):
 
     block: int  # 全书检索块展示编号（1-based，由 Block.id + 1 转换而来）
     chapter: int  # 所属章节编号（0-based）
-    title: str  # 所属章节标题
     start: int  # 块起点在所属章节中的字符偏移（含，[start, end)）
     end: int  # 块终点在所属章节中的字符偏移（不含）
     rank: int  # 在当前检索路线中的名次（1-based，从 1 开始）
@@ -117,7 +116,7 @@ def _vectors(question: str, blocks: list[Block], runtime: RetrievalRuntime, *, l
 def _trace(block: Block, rank: int, score: float) -> RankedCandidate:
     # 候选详情里保留坐标、名次和分数，方便前端跳到书中核对。
     return {
-        "block": block.id + 1, "chapter": block.chapter, "title": block.title,
+        "block": block.id + 1, "chapter": block.chapter,
         "start": block.start, "end": block.end, "rank": rank, "score": score,
     }
 

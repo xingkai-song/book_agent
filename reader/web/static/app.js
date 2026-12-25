@@ -1,6 +1,6 @@
 // [Layer 4 · Web 接入层 · 浏览器前端] 原生浏览器前端。index.html 提供页面结构，下面的事件处理函数请求 API，再更新对应的 DOM。
 // 书架、正文和问答共用当前页面，不需要重新加载文档。事件绑定和首次加载在文件末尾。
-/** @typedef {"queued" | "building" | "failed" | "ready"} IndexState 向量索引状态：排队中 / 建库中 / 失败 / 已就绪 */
+/** @typedef {"queued" | "building" | "failed" | "ready" | "outdated"} IndexState */
 /**
  * 书架与状态接口返回的书籍摘要对象。
  * @typedef {object} BookStatus
@@ -11,6 +11,8 @@
  * @property {number} has_cover 是否有封面（0 或 1 的整数）
  * @property {number} progress_chapter 已读位置所在章节（0-based）
  * @property {number} progress_offset 已读位置在章内的字符偏移（0-based Unicode 边界）
+ * @property {number} progress_revision 已读位置的写入序号
+ * @property {number} index_version 索引版本
  * @property {number} total 全书检索块总数
  * @property {number} indexed 已完成向量化的检索块数
  * @property {IndexState} index_state 当前索引状态
@@ -46,7 +48,7 @@
  */
 /**
  * 检索详情中的候选块条目（block 为 1-based 全书检索块号，rank/score 为对应路线的名次与分数）。
- * @typedef {PassageLocation & {block: number, title: string, rank?: number, score?: number}} TracePassage
+ * @typedef {PassageLocation & {block: number, rank?: number, score?: number}} TracePassage
  */
 /**
  * 问答证据条目：对应答案里的 [number]，sources 标明来自最近原文或检索。
@@ -99,7 +101,9 @@
  */
 /**
  * GET /api/settings 返回的安全设置视图（不含 API Key 明文）。
- * @typedef {{base_url: string, model: string, has_api_key: boolean}} PublicSettings
+ * @typedef {"openai" | "codex" | "antigravity"} Provider
+ * @typedef {{provider: Provider, base_url: string, model: string, has_api_key: boolean}} ModelProfile
+ * @typedef {ModelProfile & {profiles: Record<Provider, ModelProfile>}} PublicSettings
  */
 /**
  * 跳转引用前的浏览位置快照，用于「返回阅读位置」原地恢复。
@@ -137,6 +141,12 @@
 /**
  * index.html 中所有固定 DOM 元素 ID 到其具体 HTML 元素类型的映射。
  * @typedef {object} PageElements
+ * @property {HTMLSelectElement} ai-provider
+ * @property {HTMLParagraphElement} provider-hint
+ * @property {HTMLElement} api-key-row
+ * @property {HTMLElement} base-url-row
+ * @property {HTMLButtonElement} test-connection
+ * @property {HTMLButtonElement} save-settings
  * @property {HTMLInputElement} api-key
  * @property {HTMLButtonElement} ask-close
  * @property {HTMLFormElement} ask-form
@@ -252,6 +262,14 @@ function makeButton(text, className, action) {
   return button;
 }
 
+class ProgressChangedError extends Error {
+  /** @param {string} message @param {BookStatus} book */
+  constructor(message, book) {
+    super(message);
+    this.book = book;
+  }
+}
+
 /**
  * @template T
  * @param {string} path
@@ -262,8 +280,11 @@ async function api(path, options = {}) {
   // JSON 接口统一处理 HTTP 错误。上层只需捕获 Error 并决定把提示放在哪里。
   /** @type {Response} */
   const response = await fetch(path, options);
-  /** @type {T & {error?: string}} */
+  /** @type {T & {error?: string, code?: string, book?: BookStatus}} */
   const data = await response.json();
+  if (response.status === 409 && data.code === "progress_changed" && data.book) {
+    throw new ProgressChangedError(data.error || "已读位置已变化。", data.book);
+  }
   if (!response.ok) throw new Error(data.error || "请求未能完成。");
   return data;
 }
@@ -328,6 +349,7 @@ function showIndex(target, book) {
     queued: "正在建立索引",
     building: "正在建立索引",
     failed: "索引建立失败",
+    outdated: "索引需要更新",
     ready: "索引已就绪",
   }[book.index_state];
   /** @type {HTMLDivElement} */
@@ -337,6 +359,10 @@ function showIndex(target, book) {
     element("span", "", `${book.indexed.toLocaleString()} / ${book.total.toLocaleString()} 块`),
   );
   target.append(caption);
+  if (book.index_state === "outdated") {
+    target.append(element("p", "index-detail", "请在书架重新上传同一份 EPUB。阅读进度会保留。"));
+    return;
+  }
   if (book.index_state !== "ready") {
     /** @type {HTMLProgressElement} */
     const progress = element("progress");
@@ -353,8 +379,7 @@ function showIndex(target, book) {
           /** @type {BookStatus} */
           const updated = await post(`${bookPath(book.id)}/retry`, {});
           if (state.book?.id === book.id) {
-            Object.assign(state.book, updated);
-            renderIndex();
+            applyStatus(updated);
           } else {
             /** @type {BookStatus | undefined} */
             const saved = state.books.find((item) => item.id === book.id);
@@ -472,6 +497,7 @@ async function upload(file) {
       headers: { "Content-Type": "application/epub+zip" },
       body: file,
     });
+    progressChannel?.postMessage(book.id);
     await refreshShelf();
     feedback($("upload-status"), `《${book.title}》已加入书架。`);
   } catch (/** @type {unknown} */ error) {
@@ -712,6 +738,10 @@ async function showChapter(number, { at = null, citation = null } = {}) {
     const chapter = await api(`${bookPath(bookId)}/chapters/${number}`);
     // 连点目录时，只有当前书上最后一次换章请求可以接管正文。
     if (state.book?.id !== bookId || request !== state.chapterRequest) return;
+    if (citation && outside(citation, state.book)) {
+      setCitationOrigin(null);
+      return;
+    }
     renderChapter(chapter, { at, citation });
   } catch (/** @type {unknown} */ error) {
     if (state.book?.id === bookId && request === state.chapterRequest) {
@@ -816,11 +846,54 @@ function filterConversationForProgress(book) {
   for (const turn of conversation.turns) {
     for (const call of turn.retrieval.calls) {
       for (const [route] of searchRoutes) {
-        if (call.details[route]) call.details[route] = call.details[route].filter((item) => !outside(item, book));
+        const items = call.details[route];
+        if (items?.some((item) => outside(item, book))) {
+          call.details[route] = items.filter((item) => !outside(item, book));
+          renderedTurns.delete(turn);
+        }
       }
     }
   }
 }
+
+// 标签页间只通知书籍 ID。位置和版本以服务端为准，迟到的响应不能覆盖较新的标记。
+const progressChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("book-agent-progress") : null;
+
+/** @param {BookStatus} status */
+function applyStatus(status) {
+  const book = state.book;
+  if (!book || book.id !== status.id || status.progress_revision < book.progress_revision) return;
+  const prior = { chapter: book.progress_chapter, end: book.progress_offset };
+  const moved = status.progress_revision !== book.progress_revision;
+  const indexChanged = book.index_state !== status.index_state || book.indexed !== status.indexed;
+  Object.assign(book, status);
+  if (indexChanged) renderIndex();
+  if (!moved) return;
+  if (outside(prior, book)) {
+    if (state.highlight && outside(state.highlight, book)) state.highlight = null;
+    filterConversationForProgress(book);
+    renderResult();
+  }
+  renderPosition();
+  renderParagraphs();
+}
+
+async function syncStatus() {
+  if (!state.book) return;
+  try {
+    applyStatus(await api(`${bookPath()}/status`));
+  } catch {
+    // 离线时保留页面，提问时服务端仍会校验本页的已读位置。
+  }
+}
+
+progressChannel?.addEventListener("message", (event) => {
+  if (event.data === state.book?.id) syncStatus();
+});
+window.addEventListener("focus", syncStatus);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncStatus();
+});
 
 /**
  * @param {MouseEvent} event
@@ -839,23 +912,16 @@ async function markPosition(event) {
   const bookId = state.book.id;
   /** @type {number} */
   const chapter = state.chapter.number;
-  // 保存前快照用来识别回退。服务确认新位置后，再更新标记、引用高亮和问答状态。
-  /** @type {PassageEnd} */
-  const prior = { chapter: state.book.progress_chapter, end: state.book.progress_offset };
   state.savingPosition = true;
   renderAskControls();
   try {
     /** @type {BookStatus} */
     const updated = await post(`${bookPath(bookId)}/progress`, { chapter, offset });
+    progressChannel?.postMessage(bookId);
     if (state.book?.id !== bookId) return;
-    Object.assign(state.book, updated);
-    if (outside(prior, updated)) {
-      if (state.highlight && outside(state.highlight, updated)) state.highlight = null;
-      filterConversationForProgress(state.book);
-      renderResult();
-    }
     setMarking(false);
-    renderParagraphs();
+    if (updated.progress_revision < state.book.progress_revision) return;
+    applyStatus(updated);
     notify(`已标记第 ${chapter + 1} 节第 ${offset} 字之后。`);
   } catch (/** @type {unknown} */ error) {
     if (state.book?.id === bookId) notify((/** @type {Error} */ (error)).message, true);
@@ -899,6 +965,7 @@ function renderAskControls() {
     ? "当前问答结束后可修改已读位置"
     : ready
     ? "基于已读原文 · 支持多轮追问"
+    : state.book?.index_state === "outdated" ? "请先在书架更新索引"
     : state.book?.index_state === "failed" ? "请先重试建立索引" : "正在建立索引";
 }
 
@@ -950,25 +1017,46 @@ function returnToReading() {
   }
 }
 
+/** @param {string} group @returns {number[] | null} */
+function citationNumbers(group) {
+  // 限制展开量，避免模型意外生成的超长区间阻塞页面。
+  if (group.length > 200) return null;
+  /** @type {Set<number>} */
+  const numbers = new Set();
+  for (const part of group.slice(1, -1).split(/[,，]/)) {
+    const range = /^(\d+)(?:\s*[-–]\s*(\d+))?$/.exec(part.trim());
+    if (!range) return null;
+    const start = Number(range[1]);
+    const end = Number(range[2] ?? range[1]);
+    if (!Number.isSafeInteger(end) || start < 1 || start > end || end - start >= 50) return null;
+    for (let i = start; i <= end; i++) numbers.add(i);
+    if (numbers.size > 50) return null;
+  }
+  return [...numbers];
+}
+
 /**
  * @param {string} answer
  * @param {Evidence[]} passages
  * @returns {HTMLParagraphElement}
  */
 function answerText(answer, passages) {
-  // 只把在证据表中能找到的 [n] 转成跳转按钮，其他内容按普通文本显示。
+  // 仅修改展示，连续追问仍传回模型原始回答。
   /** @type {HTMLParagraphElement} */
   const node = element("p", "ask-bubble answer-copy");
-  /** @type {string[]} */
-  const segments = answer.split(/(\[\d+\])/g);
-  for (const segment of segments) {
-    /** @type {Evidence | null | undefined} */
-    const passage = /^\[\d+\]$/.test(segment)
-      ? passages.find((item) => item.number === Number(segment.slice(1, -1)))
-      : null;
-    node.append(passage
-      ? makeButton(segment, "inline-source", () => jumpTo(passage))
-      : document.createTextNode(segment));
+  const byNumber = new Map(passages.map((item) => [item.number, item]));
+  const segments = answer.split(/(\[[\d\s,，–-]+\])/g);
+  for (const [index, segment] of segments.entries()) {
+    const numbers = index % 2 ? citationNumbers(segment) : null;
+    if (!numbers || !numbers.some((n) => byNumber.has(n))) {
+      node.append(segment);
+      continue;
+    }
+    for (const n of numbers) {
+      const passage = byNumber.get(n);
+      const label = `[${n}]`;
+      node.append(passage ? makeButton(label, "inline-source", () => jumpTo(passage)) : label);
+    }
   }
   return node;
 }
@@ -981,7 +1069,7 @@ function citationEntry(item) {
   /** @type {HTMLDetailsElement} */
   const entry = element("details", "evidence-entry");
   /** @type {HTMLElement} */
-  const title = element("summary", "", `[${item.number}] 第 ${item.chapter + 1} 节 · ${item.title}`);
+  const title = element("summary", "", `[${item.number}] 第 ${item.chapter + 1} 节 · 块 ${item.block}`);
   /** @type {string} */
   const source = item.sources.length > 1 ? "最近原文 · 检索" : item.sources[0] === "recent" ? "最近原文" : "检索";
   title.append(element("span", "source-type", source));
@@ -1002,7 +1090,7 @@ function traceSection(label, items) {
     /** @type {string} */
     const score = typeof item.score === "number" ? ` · ${item.score.toFixed(4)}` : "";
     /** @type {string} */
-    const line = `${item.rank ?? i + 1}. 第 ${item.chapter + 1} 节 · ${item.title} · 块 ${item.block}${score}`;
+    const line = `${item.rank ?? i + 1}. 第 ${item.chapter + 1} 节 · 块 ${item.block}${score}`;
     section.append(makeButton(line, "trace-row", () => jumpTo(item)));
   }
   return section;
@@ -1070,16 +1158,22 @@ function renderTurn(turn, revealAnswer) {
     const sources = element("section", "answer-sources");
     sources.classList.toggle("answer-reveal", revealAnswer);
     if (turn.evidence.length) {
-      sources.append(
-        element("h3", "", `送入模型的原文 · ${turn.evidence.length} 段`),
+      const list = element("details", "evidence-list");
+      list.append(
+        element("summary", "", `送入模型的原文 · ${turn.evidence.length} 段`),
         ...turn.evidence.map(citationEntry),
       );
+      sources.append(list);
     }
     sources.append(retrievalDetails(turn.retrieval, turn.evidence));
     container.append(sources);
   }
   return container;
 }
+
+// 保留先前轮次里已经展开的证据和检索详情。
+/** @type {WeakMap<AnswerTurn, HTMLElement>} */
+const renderedTurns = new WeakMap();
 
 /**
  * @param {{revealAnswer?: boolean}} [options]
@@ -1095,10 +1189,18 @@ function renderResult({ revealAnswer = false } = {}) {
   const turns = conversation?.turns ?? [];
   /** @type {AnswerNotice | null} */
   const notice = conversation?.notice ?? null;
+  const oldTop = panel.scrollTop;
+  const atBottom = panel.scrollHeight - panel.clientHeight - oldTop < 12;
   panel.replaceChildren();
   for (const [index, turn] of turns.entries()) {
-    const animate = revealAnswer && index === turns.length - 1;
-    panel.append(renderTurn(turn, animate));
+    let content = renderedTurns.get(turn);
+    if (!content) {
+      content = renderTurn(turn, revealAnswer && index === turns.length - 1);
+      renderedTurns.set(turn, content);
+    } else {
+      content.querySelectorAll(".answer-reveal").forEach((el) => el.classList.remove("answer-reveal"));
+    }
+    panel.append(content);
   }
   if (state.pending) {
     panel.append(
@@ -1112,8 +1214,17 @@ function renderResult({ revealAnswer = false } = {}) {
   } else if (!turns.length) {
     panel.append(element("p", "ask-bubble ask-note", "标记已读位置后，你可以提问、连续追问，查看模型用到的原文，再跳回书中核对。"));
   }
-  if (state.pending || revealAnswer) {
+  if (state.pending) {
     panel.scrollTop = panel.scrollHeight;
+  } else if (revealAnswer && atBottom && panel.lastElementChild) {
+    // 默认从本轮开头读起。问题很长时优先露出回答，用户在回看历史时保持原位置。
+    const last = panel.lastElementChild;
+    const answer = last.querySelector(".answer-copy");
+    const anchor = answer && answer.getBoundingClientRect().top - last.getBoundingClientRect().top > panel.clientHeight / 2
+      ? answer : last;
+    panel.scrollTop += anchor.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12;
+  } else {
+    panel.scrollTop = oldTop;
   }
   renderAskControls();
 }
@@ -1152,7 +1263,10 @@ async function submitQuestion(event) {
   renderResult();
   try {
     /** @type {AskResponse} */
-    const result = await post(`${bookPath(bookId)}/ask`, { question, history });
+    const result = await post(`${bookPath(bookId)}/ask`, {
+      question, history,
+      boundary: { chapter: state.book.progress_chapter, offset: state.book.progress_offset },
+    });
     // pending 的对象身份标识这次提交。切书或返回书架后，迟到的结果不接管界面。
     if (state.pending !== pending || state.book?.id !== bookId) return;
     conversation.turns.push({ ...result, question });
@@ -1160,6 +1274,7 @@ async function submitQuestion(event) {
   } catch (/** @type {unknown} */ error) {
     // 本页仍在等这次请求时才还原草稿，用户可以修改后重试，并保留此前已完成的对话轮次。
     if (state.pending === pending) {
+      if (error instanceof ProgressChangedError) applyStatus(error.book);
       input.value = draft;
       conversation.notice = { note: (/** @type {Error} */ (error)).message, error: true };
     }
@@ -1168,32 +1283,80 @@ async function submitQuestion(event) {
     if (state.pending === pending) {
       state.pending = null;
       if (state.book) filterConversationForProgress(state.book);
-      renderResult({ revealAnswer: state.assistantOpen });
+      renderResult({ revealAnswer: true });
     } else if (state.book?.id === bookId) {
       renderAskControls();
     }
   }
 }
 
-/**
- * @returns {Promise<void>}
- */
+/** @returns {Provider} */
+const selectedProvider = () => /** @type {Provider} */ ($("ai-provider").value);
+
+function renderProvider() {
+  if (!state.settings) return;
+  const provider = selectedProvider();
+  const profile = state.settings.profiles[provider];
+  const compatible = provider === "openai";
+  $("provider-hint").textContent = {
+    openai: "使用支持 Chat Completions 的服务。更换地址时请重新填写密钥。",
+    codex: "使用本机 Codex 登录。首次使用请在终端运行 codex login。",
+    antigravity: "使用本机 agy 登录。首次使用请运行 agy login，用 agy models 查看可用模型。CLI 可能保留会话记录。",
+  }[provider];
+  $("base-url-row").hidden = !compatible;
+  $("base-url").disabled = !compatible;
+  $("base-url").value = profile.base_url;
+  $("model-name").value = profile.model;
+  $("model-name").placeholder = compatible ? "服务商提供的模型 ID" : "留空使用本机默认模型";
+  $("api-key-row").hidden = !compatible;
+  $("api-key").disabled = !compatible;
+  // 换服务时清空密码框，未提交的密钥不能带到另一家服务。
+  $("api-key").value = "";
+  $("api-key").placeholder = profile.has_api_key ? "已保存，留空沿用" : "输入服务密钥";
+  $("clear-key-row").hidden = !profile.has_api_key;
+  $("clear-key").checked = false;
+  feedback($("settings-status"), "");
+}
+
 async function openSettings() {
   try {
-    // GET 只返回 has_api_key。留空、替换和清除分别由表单状态提交给后端。
     /** @type {PublicSettings} */
     const settings = await api("/api/settings");
     state.settings = settings;
-    $("base-url").value = settings.base_url;
-    $("model-name").value = settings.model;
-    $("api-key").value = "";
-    $("api-key").placeholder = settings.has_api_key ? "已保存在项目 .env" : "输入模型服务的 API Key";
-    $("clear-key-row").hidden = !settings.has_api_key;
-    $("clear-key").checked = false;
-    feedback($("settings-status"), "");
+    $("ai-provider").value = settings.provider;
+    renderProvider();
     if (!$("settings-dialog").open) $("settings-dialog").showModal();
   } catch (/** @type {unknown} */ error) {
     notify((/** @type {Error} */ (error)).message, true);
+  }
+}
+
+function settingsInput() {
+  return {
+    provider: selectedProvider(), base_url: $("base-url").value,
+    model: $("model-name").value, api_key: $("api-key").value,
+    clear_key: $("clear-key").checked,
+  };
+}
+
+let settingsRevision = 0;
+function clearConnectionStatus() {
+  settingsRevision++;
+  feedback($("settings-status"), "");
+}
+
+async function testConnection() {
+  if (!$("settings-form").reportValidity()) return;
+  const revision = ++settingsRevision;
+  $("test-connection").disabled = true;
+  feedback($("settings-status"), "正在测试连接…");
+  try {
+    await post("/api/settings/test", settingsInput());
+    if (revision === settingsRevision) feedback($("settings-status"), "连接成功，模型已回复。");
+  } catch (/** @type {unknown} */ error) {
+    if (revision === settingsRevision) feedback($("settings-status"), (/** @type {Error} */ (error)).message, true);
+  } finally {
+    $("test-connection").disabled = false;
   }
 }
 
@@ -1203,23 +1366,17 @@ async function openSettings() {
  */
 async function saveSettings(event) {
   event.preventDefault();
-  /** @type {HTMLButtonElement | null} */
-  const save = /** @type {HTMLButtonElement | null} */ (event.submitter);
-  if (save) save.disabled = true;
+  clearConnectionStatus();
+  $("save-settings").disabled = true;
   try {
-    state.settings = await post("/api/settings", {
-      base_url: $("base-url").value,
-      model: $("model-name").value,
-      api_key: $("api-key").value,
-      clear_key: $("clear-key").checked,
-    });
+    state.settings = await post("/api/settings", settingsInput());
     $("api-key").value = "";
     $("settings-dialog").close();
     notify("模型设置已保存。");
   } catch (/** @type {unknown} */ error) {
     feedback($("settings-status"), (/** @type {Error} */ (error)).message, true);
   } finally {
-    if (save) save.disabled = false;
+    $("save-settings").disabled = false;
   }
 }
 
@@ -1232,6 +1389,13 @@ $("book-file").addEventListener("change", () => upload($("book-file").files?.[0]
 $("settings-button").addEventListener("click", openSettings);
 $("settings-close").addEventListener("click", () => $("settings-dialog").close());
 $("settings-form").addEventListener("submit", saveSettings);
+$("ai-provider").addEventListener("change", renderProvider);
+$("settings-form").addEventListener("input", clearConnectionStatus);
+$("settings-dialog").addEventListener("close", () => {
+  clearConnectionStatus();
+  $("api-key").value = "";
+});
+$("test-connection").addEventListener("click", testConnection);
 $("toc-toggle").addEventListener("click", (event) => setPanels(!state.directoryOpen, phoneLayout.matches ? false : state.assistantOpen, event.detail === 0));
 $("ask-toggle").addEventListener("click", (event) => {
   /** @type {boolean} */
@@ -1299,19 +1463,7 @@ setInterval(async () => {
     if (state.view === "shelf") {
       if (state.books.some((book) => book.index_state === "building" || book.index_state === "queued")) await refreshShelf();
     } else if (state.book && ["building", "queued"].includes(state.book.index_state)) {
-      /** @type {string} */
-      const id = state.book.id;
-      /** @type {BookStatus} */
-      const status = await api(`${bookPath(id)}/status`);
-      if (state.book?.id === id && (status.index_state !== state.book.index_state || status.indexed !== state.book.indexed)) {
-        // 这条轮询只刷新索引字段，避免旧响应覆盖刚保存的阅读位置。
-        Object.assign(state.book, {
-          index_state: status.index_state,
-          indexed: status.indexed,
-          index_error: status.index_error,
-        });
-        renderIndex();
-      }
+      await syncStatus();
     }
   } catch {
     // 轮询失败时等下一次重试，例如服务暂时重启后可以继续刷新。

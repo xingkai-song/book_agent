@@ -15,9 +15,9 @@ from ._types import (
 
 
 def model_passages(passages: list[Evidence]) -> list[ModelPassage]:
-    # 模型只需要引用编号、章名和原文，章节编号转为从 1 开始。前端定位坐标另存于证据。
+    # 只发送引用编号、从 1 开始的章节序号和已读原文。完整章名可能包含未读内容。
     return [
-        {"number": item["number"], "chapter": item["chapter"] + 1, "title": item["title"], "text": item["text"]}
+        {"number": item["number"], "chapter": item["chapter"] + 1, "text": item["text"]}
         for item in passages
     ]
 
@@ -88,7 +88,7 @@ class ToolSession:
             if key not in self.evidence:
                 self.evidence[key] = {
                     "number": len(self.evidence) + 1, "block": block.id + 1,
-                    "chapter": block.chapter, "title": block.title,
+                    "chapter": block.chapter,
                     "start": block.start, "end": block.end, "text": block.text, "sources": [],
                 }
             item: Evidence = self.evidence[key]

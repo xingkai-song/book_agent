@@ -1,22 +1,29 @@
 # [Layer 1 · LLM 模块 · 内部实现] 模型服务设置持久化。普通配置原子写入 settings.json，API Key 单独保存于 .env。
+from collections.abc import Mapping
 import json
 import os
-from dataclasses import asdict
+import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Lock
-from typing import Any
+from typing import Any, cast
 from urllib.parse import SplitResult, urlsplit
 
 from dotenv import dotenv_values, set_key
 
-from ._types import PublicSettings, Settings
+from ._types import Provider, Settings
 
 
 API_KEY_ENV: str = "BOOK_AGENT_API_KEY"
 
 
-def _text(values: dict[str, object], name: str, maximum: int) -> str:
+def _provider(value: object) -> Provider:
+    if value in ("openai", "codex", "antigravity"):
+        return cast(Provider, value)
+    raise ValueError("请选择支持的 AI 服务。")
+
+
+def _text(values: Mapping[str, object], name: str, maximum: int) -> str:
     value: object = values.get(name, "")
     if not isinstance(value, str) or len(value) > maximum:
         raise ValueError("设置字段格式不正确。")
@@ -48,33 +55,58 @@ class SettingsFile:
         self._lock: Lock = Lock()  # 串行化读写与迁移，防止并发覆盖
         self._migrate_legacy_key()
 
-    def load(self) -> Settings:
+    def load(self, provider: Provider | None = None) -> Settings:
         with self._lock:
-            return self._load()
+            active, profiles = self._profiles()
+            return profiles[provider or active]
 
-    def save(self, values: dict[str, object]) -> PublicSettings:
+    def public(self) -> dict[str, object]:
         with self._lock:
-            old: Settings = self._load()
-            base_url: str = _validate_base_url(_text(values, "base_url", 1000))
-            model: str = _text(values, "model", 200)
-            key: str = _text(values, "api_key", 2000)
-            # 同一地址下，留空表示沿用旧 Key。勾选清除或切换地址时按本次输入处理。
-            if not key and not values.get("clear_key") and base_url == old.base_url:
-                key = old.api_key
-            if any(char in key for char in "\r\n"):
-                raise ValueError("API Key 格式不正确。")
-            settings: Settings = Settings(base_url, key, model)
-            previous_key: str = old.api_key
-            if base_url != old.base_url and previous_key:
-                # 切换地址时先清旧 Key，保存过程即使中断，新地址也不会配到旧地址的凭据。
+            return self._public(*self._profiles())
+
+    @staticmethod
+    def _public(active: Provider, profiles: dict[Provider, Settings]) -> dict[str, object]:
+        return {**profiles[active].public(), "profiles": {k: v.public() for k, v in profiles.items()}}
+
+    @staticmethod
+    def _candidate(values: Mapping[str, object], profiles: dict[Provider, Settings]) -> Settings:
+        provider = _provider(values.get("provider", "openai"))
+        old = profiles[provider]
+        url = _validate_base_url(_text(values, "base_url", 1000)) if provider == "openai" else ""
+        model = _text(values, "model", 200)
+        if provider != "openai" and model and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", model):
+            raise ValueError("请填写有效的模型 ID，或留空使用默认模型。")
+        key = _text(values, "api_key", 2000)
+        if "\r" in key or "\n" in key or (provider != "openai" and key):
+            raise ValueError("API Key 格式不正确。")
+        if not key and not values.get("clear_key") and url == old.base_url:
+            key = old.api_key
+        return Settings(url, key, model, provider)
+
+    def preview(self, values: Mapping[str, object]) -> Settings:
+        with self._lock:
+            return self._candidate(values, self._profiles()[1])
+
+    def save(self, values: Mapping[str, object]) -> dict[str, object]:
+        with self._lock:
+            _, profiles = self._profiles()
+            updated = self._candidate(values, profiles)
+            provider = updated.provider
+            old = profiles[provider]
+            profiles[provider] = updated
+            # 只写当前服务的密钥。切换兼容接口地址时先清旧密钥，防止中断后串用。
+            previous_key = old.api_key
+            if updated.base_url != old.base_url and previous_key:
                 self._write_key("")
                 previous_key = ""
-            preferences: dict[str, Any] = asdict(settings)
-            preferences.pop("api_key")
-            self._write_preferences(preferences)
-            if key != previous_key:
-                self._write_key(key)
-            return settings.public()
+            self._write_preferences({
+                "provider": provider, "base_url": profiles["openai"].base_url,
+                "model": profiles["openai"].model, "codex_model": profiles["codex"].model,
+                "antigravity_model": profiles["antigravity"].model,
+            })
+            if updated.api_key != previous_key:
+                self._write_key(updated.api_key)
+            return self._public(provider, profiles)
 
     def _preferences(self) -> dict[str, Any]:
         return json.loads(self.path.read_text()) if self.path.is_file() else {}
@@ -84,14 +116,14 @@ class SettingsFile:
             raise ValueError("项目根目录的 .env 必须是普通文件。")
         return dotenv_values(self.env_path, interpolate=False)
 
-    def _load(self) -> Settings:
-        key: str = self._env_values().get(API_KEY_ENV) or ""
-        preferences: dict[str, Any] = self._preferences()
-        return Settings(
-            base_url=preferences.get("base_url", Settings.base_url),
-            api_key=key,
-            model=preferences.get("model", Settings.model),
-        )
+    def _profiles(self) -> tuple[Provider, dict[Provider, Settings]]:
+        env = self._env_values()
+        prefs = self._preferences()
+        return _provider(prefs.get("provider", "openai")), {
+            "openai": Settings(prefs.get("base_url", Settings.base_url), env.get(API_KEY_ENV) or "", prefs.get("model", "")),
+            "codex": Settings("", "", prefs.get("codex_model", ""), "codex"),
+            "antigravity": Settings("", "", prefs.get("antigravity_model", ""), "antigravity"),
+        }
 
     def _migrate_legacy_key(self) -> None:
         # 兼容旧版把 Key 存在 settings.json 的情况。已经配置的 .env 优先。

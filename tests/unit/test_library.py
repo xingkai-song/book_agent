@@ -247,6 +247,49 @@ class StoreTest(unittest.TestCase):
         self.root: Path = Path(self.enterContext(TemporaryDirectory()))
         self.store: Store = Store(self.root)
 
+    def test_legacy_store_rebuilds_from_source_without_resetting_reading(self) -> None:
+        raw = sample_book(with_cover=True)
+        book = self.store.import_book(raw)
+        bid = book["id"]
+        self.store.mark(bid, Position(1, 3))
+        self.store.claim_job()
+        self.store.save_batch(bid, 0, [b"old"] * book["total"])
+        with self.store.connect() as db:
+            db.execute("ALTER TABLE books DROP COLUMN index_version")
+            db.execute("ALTER TABLE books DROP COLUMN progress_revision")
+            db.execute("UPDATE blocks SET start=1 WHERE number=0")
+
+        migrated = Store(self.root)
+        self.assertEqual(migrated.book(bid)["index_state"], "outdated")
+        self.assertIsNone(migrated.claim_job())
+        self.assertEqual(migrated.retry(bid)["index_state"], "outdated")
+        self.assertEqual(migrated.mark(bid, Position(1, 4))["progress_revision"], 1)
+        updated = migrated.import_book(raw)
+        self.assertEqual(updated["index_version"], book["index_version"])
+        self.assertEqual((updated["progress_chapter"], updated["progress_offset"]), (1, 4))
+        self.assertEqual((updated["index_state"], updated["indexed"]), ("queued", 0))
+        self.assertEqual(migrated.cover(bid)[0], PNG_1X1)
+        with migrated.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(vector) FROM blocks").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT start FROM blocks WHERE number=0").fetchone()[0], 0)
+        self.assertEqual(migrated.claim_job(), bid)
+        migrated.save_batch(bid, 0, [b"new"])
+        self.assertEqual(migrated.import_book(raw)["indexed"], 1)
+        self.assertEqual(Store(self.root).book(bid)["index_state"], "queued")
+
+    def test_rebuild_rolls_back_if_original_coordinates_no_longer_match(self) -> None:
+        raw = sample_book()
+        book = self.store.import_book(raw)
+        with self.store.connect() as db:
+            db.execute("UPDATE books SET index_version=1, index_state='outdated'")
+            db.execute("UPDATE chapters SET text='changed' WHERE number=0")
+            db.execute("UPDATE blocks SET vector=x'00'")
+        with self.assertRaises(BookFormatError):
+            self.store.import_book(raw)
+        self.assertEqual(self.store.book(book["id"])["index_state"], "outdated")
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT COUNT(vector) FROM blocks").fetchone()[0], book["total"])
+
     def test_import_deduplicates_and_preserves_progress(self) -> None:
         raw: bytes = sample_book(with_cover=True)
         first: BookStatus = self.store.import_book(raw)
@@ -314,6 +357,28 @@ class StoreTest(unittest.TestCase):
         retried: BookStatus = restarted.retry(book_id)
         self.assertEqual(retried["index_state"], "queued")
         self.assertIsNone(retried["index_error"])
+
+    def test_restart_resumes_at_first_uncommitted_block_and_rejects_stale_batches(self) -> None:
+        book = self.store.import_book(sample_book())
+        book_id = book["id"]
+        self.assertEqual(self.store.claim_job(), book_id)
+        vectors = [i.to_bytes(4, "little") for i in range(book["total"])]
+        self.assertFalse(self.store.save_batch(book_id, 0, vectors[:3]))
+        self.store.mark(book_id, Position(2, 1))
+
+        restarted = Store(self.root)
+        self.assertEqual(restarted.claim_job(), book_id)
+        self.assertEqual([row["number"] for row in restarted.index_batch(book_id, 2)], [3, 4])
+        for start in (0, 4):
+            with self.subTest(start=start), self.assertRaises(RuntimeError):
+                restarted.save_batch(book_id, start, [b"late"])
+        self.assertEqual(restarted.book(book_id)["indexed"], 3)
+        self.assertTrue(restarted.save_batch(book_id, 3, vectors[3:]))
+        saved = restarted.book(book_id)
+        self.assertEqual(saved["index_state"], "ready")
+        self.assertEqual((saved["progress_chapter"], saved["progress_offset"]), (2, 1))
+        blocks = restarted.complete_blocks(book_id, Position(book["chapter_count"], 0))
+        self.assertEqual([block.vector for block in blocks], vectors)
 
     def test_complete_and_recent_blocks_enforce_reading_boundary(self) -> None:
         book: BookStatus = self.store.import_book(sample_book())

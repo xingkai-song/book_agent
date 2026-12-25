@@ -3,8 +3,8 @@ from dataclasses import dataclass
 from typing import Literal, TypeAlias, TypedDict
 
 
-# 书籍向量索引状态：queued(排队待建) / building(后台编码中) / ready(可用于问答) / failed(建库失败)
-IndexState: TypeAlias = Literal["queued", "building", "ready", "failed"]
+# 书籍向量索引状态：queued(排队待建) / building(后台编码中) / ready(可用于问答) / failed(建库失败) / outdated(需重新导入)
+IndexState: TypeAlias = Literal["queued", "building", "ready", "failed", "outdated"]
 
 
 class BookFormatError(ValueError):
@@ -33,6 +33,8 @@ class BookStatus(TypedDict):
     has_cover: int  # 是否存在可用封面图片：SQLite 返回的 0 或 1 整数（非布尔值）
     progress_chapter: int  # 当前「已读位置」所在章节索引（0-based，从 0 开始）
     progress_offset: int  # 当前「已读位置」在所在章节内的字符边界偏移（0-based Unicode 码点数，表示前 N 个字符已读）
+    progress_revision: int  # 已读位置修改序号，跨标签页同步时丢弃迟到的旧状态
+    index_version: int  # 生成这套检索块与向量时使用的规则版本
     total: int  # 全书切分出的检索块总数量
     indexed: int  # 已完成向量编码并落库的检索块数量（索引进度 = indexed / total）
     index_state: IndexState  # 当前向量索引所处状态
@@ -84,6 +86,5 @@ class Block:
     chapter: int  # 所属章节编号（0-based）
     start: int  # 块起点在所属章节中的字符偏移（含，[start, end)）
     end: int  # 块终点在所属章节中的字符偏移（不含；若为当前章被截断的最近块，则为已读 offset）
-    title: str  # 所属章节标题
     text: str  # 块内正文（对完整块是整块原文；对最近块可能是截断到已读边界的前缀）
     vector: bytes | None = None  # 归一化后的小端 float32（<f4）稠密向量字节；未请求向量或不需要时为 None
