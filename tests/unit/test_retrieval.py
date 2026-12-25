@@ -1,8 +1,11 @@
 # 检索与后台索引单元测试：分词、完整关键词、向量排序、混合 RRF+重排及 IndexWorker 生命周期。
 from pathlib import Path
+import sqlite3
 from tempfile import TemporaryDirectory
+from threading import Event
 import time
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import numpy.typing as npt
@@ -89,6 +92,80 @@ class RetrievalSearchTest(unittest.TestCase):
 
 
 class IndexWorkerTest(unittest.TestCase):
+    def test_sqlite_write_lock_does_not_stop_worker(self) -> None:
+        store = Store(Path(self.enterContext(TemporaryDirectory())))
+        book = store.import_book(sample_book())
+        worker = IndexWorker(store, VectorRuntimeStub())
+        self.addCleanup(worker.close)
+        locked = Event()
+        claim = store.claim_job
+        connect = sqlite3.connect
+
+        def observed_claim() -> str | None:
+            try:
+                return claim()
+            except sqlite3.OperationalError:
+                locked.set()
+                raise
+
+        with store.connect() as writer, patch.object(store, "claim_job", observed_claim):
+            writer.execute("BEGIN IMMEDIATE")
+            # 真实的 SQLite 写锁，仅缩短等待时间。
+            with patch("sqlite3.connect", side_effect=lambda path, timeout: connect(path, timeout=0.01)):
+                worker.start()
+                self.assertTrue(locked.wait(2))
+        worker.wake()
+        self.wait_for_state(store, book["id"], "ready")
+        self.assertTrue(worker.is_alive())
+
+    def test_worker_resumes_at_first_uncommitted_batch(self) -> None:
+        store = Store(Path(self.enterContext(TemporaryDirectory())))
+        book = store.import_book(sample_book())
+        worker = IndexWorker(store, VectorRuntimeStub(), batch_size=4)
+        self.addCleanup(worker.close)
+        save = store.save_batch
+        starts: list[int] = []
+
+        def interrupt_second_batch(book_id: str, first: int, vectors: list[bytes]) -> bool:
+            starts.append(first)
+            if len(starts) == 2:
+                raise sqlite3.OperationalError("database is locked")
+            return save(book_id, first, vectors)
+
+        with patch.object(store, "save_batch", interrupt_second_batch):
+            worker.start()
+            self.wait_for_state(store, book["id"], "ready")
+        self.assertEqual(starts, [0, 4, 4, 8])
+
+    def test_worker_retries_recording_failure_before_next_job(self) -> None:
+        store = Store(Path(self.enterContext(TemporaryDirectory())))
+        books = [store.import_book(sample_book(title)) for title in ("一", "二")]
+        worker = IndexWorker(store, BrokenEmbedRuntime())
+        self.addCleanup(worker.close)
+        fail = store.fail_job
+        attempts = []
+
+        def fail_once(book_id: str, error: str) -> None:
+            attempts.append(book_id)
+            if len(attempts) == 1:
+                raise sqlite3.OperationalError("database is locked")
+            fail(book_id, error)
+
+        with patch.object(store, "fail_job", fail_once):
+            worker.start()
+            for book in books:
+                self.wait_for_state(store, book["id"], "failed")
+        self.assertEqual(attempts, [books[0]["id"], books[0]["id"], books[1]["id"]])
+        self.assertTrue(worker.is_alive())
+
+    def wait_for_state(self, store: Store, book_id: str, expected: str) -> None:
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            if store.book(book_id)["index_state"] == expected:
+                return
+            time.sleep(0.01)
+        self.fail(f"未进入 {expected}，当前 {store.book(book_id)['index_state']}")
+
     def test_automatic_commit_size_accounts_for_device_and_other_books(self) -> None:
         with TemporaryDirectory() as tmp:
             store = Store(Path(tmp))

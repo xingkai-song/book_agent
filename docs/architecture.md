@@ -1,6 +1,6 @@
 # 书伴（`book_agent`）架构说明
 
-书伴是一个本地运行的 **无剧透 EPUB 小说伴读应用**，采用零第三方 Web 框架的**模块化单体（Modular Monolith）**架构：每个能力域独占一个 `reader/` 子包，通过 `__init__.py` 暴露最小对外接口，内部实现收敛在 `_*` 私有文件中。
+书伴是一个本地运行的 **无剧透 EPUB 小说伴读应用**，使用 React 前端和 Python 标准库 HTTP 服务。后端采用**模块化单体（Modular Monolith）**架构，每个能力域独占一个 `reader/` 子包，通过 `__init__.py` 暴露最小对外接口，内部实现收敛在 `_*` 私有文件中。
 
 ---
 
@@ -13,7 +13,7 @@ book_agent/
 ├── .python-version                     # 固定 Python 版本（3.12）
 ├── GLOSSARY.md                         # 领域术语表
 ├── docs/
-│   ├── adr/0001-modular-monolith-architecture.md
+│   ├── adr/                            # 分层、伴读工具、问答入口与会话管理决策
 │   └── architecture.md
 ├── reader/
 │   ├── server.py                       # [Composition Root] CLI 解析、service.lock、依赖组装与启动
@@ -22,7 +22,18 @@ book_agent/
 │   ├── llm/                            # [Layer 1] 模型配置、OpenAI 兼容接口、Codex SDK 和 Antigravity CLI
 │   ├── tools/                          # [Layer 2] 可插拔伴读工具（Tool、ToolSession、ReadingContext、4 个内置工具工厂）
 │   ├── strategies/                     # [Layer 3] 独立问答策略与编排（每文件一套完整策略，当前含 base baseline）
-│   └── web/                            # [Layer 4] HTTP 路由、安全响应头与原生浏览器前端（static/）
+│   ├── application/                    # [Layer 4] 问答入口、已读快照、历史过滤与结果校验
+│   └── web/                            # [Layer 5] HTTP 路由、安全响应头与前端构建产物（static/）
+├── frontend/                           # React 19 + TypeScript + Vite 前端源码（构建输出至 reader/web/static/）
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts
+│   ├── vitest.config.ts
+│   └── src/
+│       ├── app/                        # App.tsx 组合书架、阅读页、设置和通知
+│       ├── features/                   # bookshelf、reader、conversation、settings
+│       ├── shared/                     # API、响应校验、公共类型、通用组件与 Hooks
+│       └── __tests__/                  # Vitest 组件、状态、接口和交互测试
 └── tests/
     ├── fixtures.py                     # 共用测试夹具（内存 EPUB 构造、替身运行时与 Mock 模型服务）
     ├── unit/                           # 模块白盒/灰盒单元测试 + AST 架构守卫
@@ -39,7 +50,8 @@ book_agent/
 | Layer 1 | `reader.retrieval` | `reader.library`（并按需懒加载 `numpy` / `FlagEmbedding` / `torch`） |
 | Layer 2 | `reader.tools` | `reader.library`, `reader.retrieval`, `reader.llm` |
 | Layer 3 | `reader.strategies` | `reader.library`, `reader.retrieval`, `reader.llm`, `reader.tools` |
-| Layer 4 | `reader.web` | `reader.library`, `reader.retrieval`, `reader.llm`, `reader.strategies` |
+| Layer 4 | `reader.application` | `reader.library`, `reader.llm`, `reader.strategies`, `reader.tools` |
+| Layer 5 | `reader.web` | `reader.library`, `reader.retrieval`, `reader.llm`, `reader.strategies`, `reader.application` |
 | Root | `reader.server` | `reader.library`, `reader.retrieval`, `reader.llm`, `reader.strategies`, `reader.web` |
 
 ---
@@ -51,6 +63,7 @@ book_agent/
 - **`reader.llm`**：`SettingsFile`, `Settings`, `PublicSettings`, `Provider`, `API_KEY_ENV`, `ModelPayload`, `ModelMessage`, `ToolCall`, `ToolFunction`, `ToolSchema`, `ModelRequestError`, `request_model`
 - **`reader.tools`**：`Tool`, `ToolSession`, `ReadingContext`, `Evidence`, `ModelPassage`, `RetrievalTrace`, `ToolRecord`, `BudgetUsage`, `InvalidToolArguments`, `make_read_recent_tool`, `make_keyword_search_tool`, `make_vector_search_tool`, `make_hybrid_search_tool`, 参数解析辅助与常量
 - **`reader.strategies`**：`Answerer`, `BaseStrategy`, `ConversationTurn`, `ReadingResult`, `ReadingBoundary`, `ReadingErrorPayload`, `ReadingAnswerError`, `StrategyName`, `available_strategies`, `create_strategy`, `filter_safe_history`
+- **`reader.application`** 提供统一的 `ReadingService.ask` 入口和 `ProgressChanged` 异常。
 - **`reader.web`**：`ReaderServer`（挂载静态资源位于 `reader/web/static/`）
 
 ---
@@ -59,7 +72,8 @@ book_agent/
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
-| `GET` | `/`, `/app.js`, `/style.css` | 返回原生单页前端资源 |
+| `GET` | `/`, `/app.js`, `/style.css` | 返回由 `frontend/` 构建的 React 单页前端资源 |
+| `GET` | `/api/health` | 返回 `index_worker_alive`，索引线程存活时为 200，已停止时为 503。只检查线程存活状态 |
 | `GET` | `/api/books` | 获取书架书籍列表与索引进度 |
 | `POST` | `/api/books` | 导入无 DRM 的 EPUB（`application/epub+zip`）并唤醒后台建库 |
 | `GET` | `/api/books/{id}` | 获取单本书状态与章节目录 |
@@ -74,7 +88,24 @@ book_agent/
 
 ---
 
-## 四、索引与问答边界
+## 四、阅读、索引和问答
+
+### 浏览器状态归属
+
+- `app/App.tsx` 组合各功能。书架由 `useBookshelf` 管理上传与刷新，书架和阅读页共用 `useIndexPolling`。仅当可见视图有排队或建库中的书时才轮询。
+- `useReadingProgress` 管理打开的书、打标和跨标签页同步。`Reader` 以书号作为 React 的 key，`useChapter` 管理当前浏览位置、引用起点与章节请求序号。正文段落按章节、已读位置和高亮缓存渲染结果。
+- `useConversation` 与 `conversationReducer` 在标签页内按书号保存会话。切书时请求继续，完成时按书号和请求编号写回，失败时只恢复原书的草稿。再次打开书籍或收到迟到回答时，展示和追问都使用按已读位置过滤后的内容。刷新网页会清空会话。
+- `shared/api/answer.ts` 在渲染前检查证据、检索详情和本轮已读位置。响应不完整时显示错误并保留草稿。
+
+### 问答调用链
+
+1. HTTP 处理器校验请求格式，调用 `ReadingService.ask`。服务占用同书进度，核对预期位置及索引状态，从第一轮越界历史起截断，再保留最后六轮。
+2. 策略通过 `ask(book_id, question, history, *, boundary) -> ReadingResult` 接收安全历史和锁定的 `Position`。`base` 仍使用最近已读原文和混合检索，有证据时请求回答模型一次。
+3. `ToolSession` 在证据编号前调用 `Store.validate_read_blocks` 核对整批出处、范围与正文。应用层复核返回结果和失败诊断，校验失败时返回 502。详见 [ADR 0003](adr/0003-reading-service-and-book-sessions.md)。
+
+### 索引与进度
+
+- `IndexWorker` 遇到 SQLite 锁超时时从 0.1 秒开始退避，最长 5 秒。领取失败会重新领取，批次提交遇锁会从已提交进度继续，写失败状态遇锁则保留书号和失败原因重试。
 
 - 日常书架使用 `data/library.sqlite3`。独立评测使用 `.scratch/reading-evaluation/eval_store/library.sqlite3`。两处各自保存阅读进度和向量，重建其中一处不会更新另一处。
 - 改变正文筛选、分块规则或向量模型时递增 `CURRENT_INDEX_VERSION`。缺少版本记录的旧书按 v1 处理。过期索引显示 `outdated`，仍可阅读，问答暂停。重新上传同一份 EPUB 时，服务按文件哈希识别原书，核对各章正文后重新切块并排队建库。正文不一致时事务回滚，保留原书和进度。当前版本的书重复上传不会清空已完成的批次。
@@ -111,15 +142,19 @@ uv run book-agent --strategy base --port 8765
 .venv/bin/python -m reader.server --strategy base --port 8765
 ```
 
-运行全部测试（单元测试 + 集成测试 + 浏览器 E2E 测试）：
+首次开发前端时执行 `npm --prefix frontend ci`。开发服务器通过 `npm --prefix frontend run dev` 启动，将 API 请求代理到本机 8765 端口。修改前端源码后运行 `npm --prefix frontend run build`，Python 服务和 Chromium 测试都会读取 `reader/web/static/` 下的构建结果。
+
+运行 Python 单元、集成与 Chromium 端到端测试（浏览器测试需已安装 playwright-cli）。
 ```bash
 .venv/bin/python -B -m unittest discover -s tests -v
 ```
 
-单独运行某一层测试或前端语法校验：
+单独运行某一层测试或前端校验与构建：
 ```bash
 .venv/bin/python -B -m unittest discover -s tests/unit -v
 .venv/bin/python -B -m unittest discover -s tests/integration -v
 .venv/bin/python -B -m unittest discover -s tests/e2e -v
-node --check reader/web/static/app.js
+npm --prefix frontend run typecheck
+npm --prefix frontend test
+npm --prefix frontend run build
 ```

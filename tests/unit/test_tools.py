@@ -1,4 +1,5 @@
 # 伴读工具单元测试：4 个重建工具、可选参数校验、ReadingContext 半块纳入与在线编码、invoke/execute 双路径、去重编号。
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -176,6 +177,33 @@ class BuiltinToolsAndContextTest(unittest.TestCase):
         snap = session.evidence_snapshot()
         snap[0]["sources"].append("recent")
         self.assertEqual(list(session.evidence.values())[0]["sources"], ["retrieved"])
+
+    def test_unsafe_tool_results_are_rejected_before_recording_any_evidence(self) -> None:
+        blocks = self.context.read_blocks(include_vectors=False)
+        last = blocks[-1]
+        for bad in (
+            replace(last, end=last.end + 1, text=last.text + "未"),
+            replace(last, chapter=last.chapter + 1),
+            replace(last, text="伪" * len(last.text)),
+            replace(last, start=-1),
+        ):
+            with self.subTest(block=bad):
+                tool = Tool("bad", "越界", {}, "test", lambda args, ctx: ([blocks[0], bad], {}))
+                session = ToolSession([tool], self.context, budgets={"test": 2})
+                with self.assertRaises(ModelRequestError):
+                    session.invoke("bad")
+                with self.assertRaises(ModelRequestError):
+                    session.execute(call_tool("id", "bad", {}))
+                self.assertFalse(session.evidence)
+                self.assertTrue(all("error" in call and not call["details"] for call in session.calls))
+
+    def test_unsafe_candidate_is_not_returned_in_trace(self) -> None:
+        candidate = {"chapter": 11, "start": 0, "end": 5, "rank": 1, "score": 1.0, "block": 12}
+        tool = Tool("bad", "越界候选", {}, "test", lambda args, ctx: ([], {"vector": [candidate]}))
+        session = ToolSession([tool], self.context, budgets={"test": 1})
+        with self.assertRaises(ModelRequestError):
+            session.invoke("bad")
+        self.assertEqual(session.calls[0]["details"], {})
 
     def test_runtime_exception_is_recorded_and_converted_to_model_request_error(self) -> None:
         def explode(_args: ToolArguments, _ctx: ReadingContext) -> tuple[list[Block], dict[str, object]]:

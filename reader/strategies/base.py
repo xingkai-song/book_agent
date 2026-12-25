@@ -14,7 +14,7 @@ from reader.tools import (
 
 from ._contract import (
     MAX_HISTORY_TURNS, ConversationTurn, ReadingAnswerError, ReadingResult,
-    filter_safe_history, finalize_result, prepare_reading,
+    finalize_result,
 )
 
 
@@ -32,7 +32,7 @@ class BaseStrategy:
     固定编排：
     1. 通过 ToolSession 依次调用 `read_recent` 与 `search_hybrid`（直接用当前问题检索，不做改写）；
     2. 合并去重证据，区分「最近已读原文（按阅读顺序）」与「相关检索原文（按重排相关度降序）」；
-    3. 过滤安全的历史对话轮次后，发起恰好 1 次模型请求直接生成回答。
+    3. 从应用层已过滤的历史中选取最近几轮，有证据时请求模型一次。
     """
 
     def __init__(
@@ -57,8 +57,8 @@ class BaseStrategy:
         book_id: str,
         question: str,
         history: Sequence[ConversationTurn] = (),
+        *, boundary: Position,
     ) -> ReadingResult:
-        boundary: Position = prepare_reading(self.store, book_id)
         settings: Settings = self.settings.load()
         context: ReadingContext = ReadingContext(book_id, boundary, self.store, self.runtime)
         session: ToolSession = ToolSession(
@@ -93,7 +93,7 @@ class BaseStrategy:
                 "retrieved_passages": model_passages(retrieved_only),
             }
             messages: list[ModelMessage] = [{"role": "system", "content": BASE_INSTRUCTIONS}]
-            for turn in filter_safe_history(history, boundary, limit=self.max_history):
+            for turn in history[-self.max_history:] if self.max_history > 0 else ():
                 messages.append({"role": "user", "content": turn["question"]})
                 messages.append({"role": "assistant", "content": turn["answer"]})
             messages.append({"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)})

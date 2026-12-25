@@ -1,4 +1,4 @@
-# [Layer 4 · Web 接入层 · 内部实现] HTTP 服务与路由层。只依赖各底层模块和策略模块的对外接口，不直接触碰内部实现。
+# [Layer 5 · Web 接入层 · 内部实现] HTTP 服务与路由层。只依赖各底层模块和策略模块的对外接口，不直接触碰内部实现。
 from collections.abc import Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -8,6 +8,7 @@ import re
 from typing import cast
 from urllib.parse import urlsplit
 
+from reader.application import ProgressChanged, ReadingService
 from reader.library import BookStatus, IndexUnavailable, Position, ProgressLocked, Store, UnknownBook
 from reader.llm import ModelRequestError, SettingsFile, request_model
 from reader.retrieval import IndexWorker
@@ -27,7 +28,7 @@ MAX_BOOK_BYTES: int = 128 * 1024 * 1024
 
 
 class ReaderServer(ThreadingHTTPServer):
-    """多线程 HTTP 服务容器（Layer 4）：在全部请求处理线程间共享书库、配置、索引线程与问答策略。"""
+    """多线程 HTTP 服务容器（Layer 5）：在全部请求处理线程间共享书库、配置、索引线程与问答策略。"""
 
     def __init__(
         self,
@@ -41,7 +42,7 @@ class ReaderServer(ThreadingHTTPServer):
         self.store: Store = store  # 书库存储实例
         self.settings: SettingsFile = settings  # 模型设置文件管理器
         self.worker: IndexWorker = worker  # 后台向量索引线程控制器
-        self.answers: Answerer = answers  # 当前启用的伴读策略实例
+        self.reading = ReadingService(store, answers)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -81,6 +82,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": str(error)})
         except UnknownBook as error:
             self._json(404, {"error": str(error)})
+        except ProgressChanged as error:
+            self._json(409, {"error": str(error), "code": "progress_changed", "book": error.book})
         except (IndexUnavailable, ProgressLocked) as error:
             self._json(409, {"error": str(error)})
         except ReadingAnswerError as error:
@@ -100,6 +103,10 @@ class Handler(BaseHTTPRequestHandler):
             mime: str
             name, mime = ASSETS[path]
             self._bytes(200, (STATIC / name).read_bytes(), f"{mime}; charset=utf-8")
+            return
+        if path == "/api/health":
+            alive = self.reader_server.worker.is_alive()
+            self._json(200 if alive else 503, {"index_worker_alive": alive})
             return
         if path == "/api/books":
             self._json(200, store.books())
@@ -180,19 +187,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("请输入 1 至 600 字的问题。")
                 history: list[ConversationTurn] = self._parse_history(body.get("history"))
                 expected = self._boundary(body["boundary"]) if "boundary" in body else None
-                # 先占住这本书的已读位置，再进入 Ask。问答结束或抛异常时都会释放占用。
-                # 因此 Ask 读到的边界在整轮模型调用期间有效，修改同书进度会收到 409。
-                with store.hold_read_position(book_id):
-                    if expected is not None:
-                        current = store.book(book_id)
-                        if (expected["chapter"], expected["offset"]) != (current["progress_chapter"], current["progress_offset"]):
-                            self._json(409, {
-                                "error": "已读位置已变化，请确认最新位置后重新提问。",
-                                "code": "progress_changed",
-                                "book": current,
-                            })
-                            return
-                    self._json(200, self.reader_server.answers.ask(book_id, question.strip(), history))
+                result = self.reader_server.reading.ask(book_id, question.strip(), history, expected=expected)
+                self._json(200, result)
                 return
         self._json(404, {"error": "接口不存在。"})
 

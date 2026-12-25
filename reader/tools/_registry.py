@@ -3,8 +3,9 @@ from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 import json
+import math
 
-from reader.library import Block
+from reader.library import Block, Position
 from reader.llm import ModelRequestError, ToolCall, ToolSchema
 
 from ._context import ReadingContext
@@ -12,6 +13,26 @@ from ._types import (
     Evidence, EvidenceSource, InvalidToolArguments, ModelPassage, RetrievalTrace,
     ToolArguments, ToolDetails, ToolError, ToolRecord, ToolSuccess,
 )
+
+
+def validate_candidates(details: ToolDetails, boundary: Position) -> None:
+    """检索详情里未入选的候选也能点击跳转，必须遵守同一个已读边界。"""
+    if not isinstance(details, dict):
+        raise ValueError("工具详情格式无效。")
+    for route in ("keywords", "bm25", "vector", "reranked"):
+        items = details.get(route, [])
+        if not isinstance(items, list):
+            raise ValueError("候选列表格式无效。")
+        for item in items:
+            if (
+                not isinstance(item, dict)
+                or any(type(item.get(k)) is not int for k in ("chapter", "start", "end", "block", "rank"))
+                or item["chapter"] < 0 or not 0 <= item["start"] < item["end"]
+                or item["block"] < 1 or item["rank"] < 1
+                or Position(item["chapter"], item["end"]) > boundary
+                or type(item.get("score")) not in (int, float) or not math.isfinite(item["score"])
+            ):
+                raise ValueError("检索候选超出已读范围或格式无效。")
 
 
 def model_passages(passages: list[Evidence]) -> list[ModelPassage]:
@@ -80,6 +101,7 @@ class ToolSession:
         ]
 
     def add_passages(self, blocks: list[Block], source: EvidenceSource) -> list[Evidence]:
+        self.context.store.validate_read_blocks(self.context.book_id, self.context.boundary, blocks)
         passages: list[Evidence] = []
         for block in blocks:
             # 相同章、起点、终点复用 [n]，同时留下各个来源。被截短的块按其实际终点编号。
@@ -160,16 +182,17 @@ class ToolSession:
             blocks: list[Block]
             details: ToolDetails
             blocks, details = tool.execute(args, self.context)
+            validate_candidates(details, self.context.boundary)
+            selected = self.add_passages(blocks, tool.source)
         except InvalidToolArguments as error:
             entry["error"] = str(error)
             raise
-        except (RuntimeError, ValueError, OSError) as error:
+        except (RuntimeError, ValueError, OSError, TypeError, OverflowError) as error:
             # 参数错可作为工具消息让模型改正。运行时故障结束问答，并保留已记下的轨迹。
             message: str = "读取原文或检索失败。请检查本地运行环境。"
             entry["error"] = message
             raise ModelRequestError(message) from error
         # 本地轨迹保留候选排名，返回给策略或模型的工具结果只带选中的原文及剩余额度。
-        selected: list[Evidence] = self.add_passages(blocks, tool.source)
         entry.update(evidence=[item["number"] for item in selected], details=details)
         return selected, limit - self.used[budget]
 

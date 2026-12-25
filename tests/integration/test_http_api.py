@@ -47,6 +47,13 @@ class HttpApiIntegrationTest(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_index_worker_health(self) -> None:
+        status, _, raw = self._request("GET", "/api/health")
+        self.assertEqual((status, json.loads(raw)), (200, {"index_worker_alive": True}))
+        self.worker.close()
+        status, _, raw = self._request("GET", "/api/health")
+        self.assertEqual((status, json.loads(raw)), (503, {"index_worker_alive": False}))
+
     def test_static_assets_and_security_headers(self) -> None:
         for path, mime_prefix in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css")):
             status, headers, raw = self._request("GET", path)

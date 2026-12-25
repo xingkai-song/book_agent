@@ -1,9 +1,9 @@
 # 策略模块对外契约：Answerer 接口、多轮历史类型与防剧透过滤、标准问答结果及共用边界校验。
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import asdict
 from typing import Literal, Protocol, TypeAlias, TypedDict, cast
 
-from reader.library import BookStatus, IndexUnavailable, Position, Store
+from reader.library import Position
 from reader.llm import ModelRequestError
 from reader.tools import Evidence, RetrievalTrace, ToolSession
 
@@ -29,14 +29,15 @@ class ConversationTurn(TypedDict):
 
 
 class Answerer(Protocol):
-    """HTTP 层唯一依赖的问答策略契约（Layer 3）：任意策略实现 ask(book_id, question, history) 即可接入 ReaderServer。"""
+    """伴读策略只接收应用层锁定的已读位置和安全历史，返回统一的问答结果。"""
 
     def ask(
         self,
         book_id: str,
         question: str,
         history: Sequence[ConversationTurn] = (),
-    ) -> Mapping[str, object]: ...
+        *, boundary: Position,
+    ) -> "ReadingResult": ...
 
 
 class ReadingResult(TypedDict):
@@ -81,17 +82,6 @@ def filter_safe_history(
             break
         safe.append(turn)
     return safe[-limit:]
-
-
-def prepare_reading(store: Store, book_id: str) -> Position:
-    # 确认整书索引就绪，并读取本轮问答固定的已读边界。
-    book: BookStatus = store.book(book_id)
-    if book["index_state"] == "outdated":
-        raise IndexUnavailable("索引需要更新，请在书架重新上传同一份 EPUB。")
-    if book["index_state"] != "ready":
-        message: str = "向量索引建立失败，请先重试。" if book["index_state"] == "failed" else "正在建立索引"
-        raise IndexUnavailable(message)
-    return Position(book["progress_chapter"], book["progress_offset"])
 
 
 def finalize_result(

@@ -1,5 +1,5 @@
 # [Composition Root · 应用总装入口] 从项目根目录运行 python -m reader.server 会进入 main()。
-# 允许依赖：Layer 1~4 各子包（library, retrieval, llm, strategies, web）的对外接口。
+# 允许依赖：Layer 1~5 各子包（library, retrieval, llm, strategies, web）的对外接口。
 # 只负责解析命令行参数、获取数据目录文件锁，以及组装各模块并启动服务。
 import argparse
 import fcntl

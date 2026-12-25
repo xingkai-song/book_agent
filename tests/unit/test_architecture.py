@@ -13,7 +13,8 @@ ALLOWED_DEPS: dict[str, set[str]] = {
     "retrieval": {"library"},
     "tools": {"library", "retrieval", "llm"},
     "strategies": {"library", "retrieval", "llm", "tools"},
-    "web": {"library", "retrieval", "llm", "strategies"},
+    "application": {"library", "llm", "strategies", "tools"},
+    "web": {"library", "retrieval", "llm", "strategies", "application"},
     "server": {"library", "retrieval", "llm", "strategies", "web"},
 }
 
@@ -40,7 +41,7 @@ class ArchitectureGuardTest(unittest.TestCase):
             self.assertFalse((READER_ROOT / "strategies" / legacy_strategy).exists(), f"旧策略 reader/strategies/{legacy_strategy} 应已被移除")
 
     def test_every_subpackage_defines_explicit_public_exports(self) -> None:
-        for pkg in ("library", "retrieval", "llm", "tools", "strategies", "web"):
+        for pkg in ("library", "retrieval", "llm", "tools", "strategies", "application", "web"):
             init_file: Path = READER_ROOT / pkg / "__init__.py"
             self.assertTrue(init_file.is_file(), f"缺少 reader/{pkg}/__init__.py")
             tree: ast.Module = ast.parse(init_file.read_text(encoding="utf-8"))

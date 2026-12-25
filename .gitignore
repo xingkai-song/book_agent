@@ -1,5 +1,6 @@
 /.env
 /.venv/
+/frontend/node_modules/
 /data/
 /models/
 /books_example/

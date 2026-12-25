@@ -1,7 +1,7 @@
 # [Layer 1 · 书库模块 · 内部实现] 书架的 SQLite 存储。一份正文同时服务章节渲染、检索块取文和引用定位。
 # 全部位置用从 0 开始的章节编号与章内 Unicode 字符偏移。
 from collections import Counter
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from hashlib import sha256
 import json
@@ -219,7 +219,7 @@ class Store:
         try:
             yield
         finally:
-            # 无论 HTTP 返回答案还是发生异常，都减少计数。最后一个问答退出后可再次修改进度。
+            # 无论问答返回结果还是发生异常，都减少计数。最后一个问答退出后可再次修改进度。
             with self._progress_changed:
                 self._active_questions[book_id] -= 1
                 if not self._active_questions[book_id]:
@@ -324,6 +324,30 @@ class Store:
                 "SELECT 1 FROM blocks b WHERE b.book_id=? AND (b.chapter < ? OR (b.chapter = ? AND b.start < ?)) LIMIT 1",
                 (book_id, boundary.chapter, boundary.chapter, boundary.offset),
             ).fetchone() is not None
+
+    def validate_read_blocks(self, book_id: str, boundary: Position, blocks: Sequence[Block]) -> None:
+        """按块号核对出处和正文。先验证整批，防止错误工具把未读文字挂在合法坐标下。"""
+        if not blocks:
+            return
+        with self.connect() as db:
+            for block in blocks:
+                if (
+                    not isinstance(block, Block)
+                    or any(type(n) is not int or n < 0 for n in (block.id, block.chapter, block.start, block.end))
+                    or block.start >= block.end
+                    or Position(block.chapter, block.end) > boundary
+                    or not isinstance(block.text, str)
+                    or len(block.text) != block.end - block.start
+                ):
+                    raise ValueError("问答证据超出已读范围或坐标无效。")
+                row = db.execute(
+                    """SELECT substr(c.text, ? + 1, ?) FROM blocks b JOIN chapters c
+                       ON c.book_id=b.book_id AND c.number=b.chapter
+                       WHERE b.book_id=? AND b.number=? AND b.chapter=? AND b.start<=? AND b.end>=?""",
+                    (block.start, len(block.text), book_id, block.id, block.chapter, block.start, block.end),
+                ).fetchone()
+                if row is None or row[0] != block.text:
+                    raise ValueError("问答证据与原文不一致。")
 
     def complete_blocks(self, book_id: str, boundary: Position, *, include_vectors: bool = True) -> list[Block]:
         fields: str = f"{BLOCK_FIELDS}, b.vector" if include_vectors else BLOCK_FIELDS

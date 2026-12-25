@@ -237,6 +237,60 @@ class BrowserE2ETest(unittest.TestCase):
         self.assertEqual(len(self.model_state.requests), 2)
         self.assertNotIn("甲书", json.dumps(self.model_state.requests[1], ensure_ascii=False))
 
+    def test_pending_answer_and_drafts_follow_their_book(self) -> None:
+        for title in ("甲书", "乙书"):
+            book = self.store.import_book(sample_book(title))
+            self.store.mark(book["id"], Position(1, 0))
+        self.worker.wake()
+        self.settings.save({"base_url": self.model_url, "model": "mock", "api_key": "mock"})
+        self.model_state.replies.append({"content": "甲书回答 [1]"})
+        opened = self._pw("open", self.base_url)
+        self.addCleanup(self._pw, "close")
+        self.assertEqual(opened.returncode, 0, opened.stderr)
+        result = self._run_pw_code("switch.js", """async page => {
+          const errors = [];
+          page.on('pageerror', error => errors.push(String(error)));
+          const open = async title => {
+            await page.locator('.book-open', {hasText: title}).click();
+            await page.locator('#index-status', {hasText: '索引已就绪'}).waitFor();
+          };
+          const home = () => page.locator('#home-button').click();
+          const question = page.locator('#question');
+          const answers = page.locator('.answer-copy');
+          let release;
+          const pending = new Promise(resolve => { release = resolve; });
+          await page.route('**/ask', async route => {
+            const response = await route.fetch();
+            await pending;
+            await route.fulfill({response});
+          }, {times: 1});
+          await open('甲书');
+          await question.fill('甲书的问题');
+          await question.press('Enter');
+          await page.locator('.answer-question').waitFor();
+          await home();
+          await open('乙书');
+          await question.fill('乙书草稿');
+          await home();
+          await open('甲书');
+          const waiting = await page.locator('.answer-question').allTextContents();
+          await home();
+          await open('乙书');
+          const received = page.waitForResponse('**/ask');
+          release();
+          await received;
+          const draft = await question.inputValue();
+          const wrong = await answers.count();
+          await home();
+          await open('甲书');
+          await page.locator('#ask-submit:enabled').waitFor();
+          return {waiting, draft, wrong, answers: await answers.allTextContents(), errors};
+        }""")
+        self.assertEqual(result, {
+            "waiting": ["甲书的问题"], "draft": "乙书草稿", "wrong": 0,
+            "answers": ["甲书回答 [1]"], "errors": [],
+        })
+
     def test_reupload_replaces_obsolete_index_and_keeps_progress(self) -> None:
         raw = sample_book()
         (self.work_dir / "legacy.epub").write_bytes(raw)

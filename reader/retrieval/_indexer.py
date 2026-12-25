@@ -18,6 +18,15 @@ if TYPE_CHECKING:
 LOG: logging.Logger = logging.getLogger(__name__)
 
 
+def _storage_busy(error: Exception) -> bool:
+    if not isinstance(error, sqlite3.OperationalError):
+        return False
+    code = getattr(error, "sqlite_errorcode", None)
+    if code is not None:
+        return (code & 0xFF) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+    return "locked" in str(error).lower() or "busy" in str(error).lower()
+
+
 class IndexWorker:
     """后台向量建库守护线程（Layer 1）：持续领取 queued 书籍并分批编码提交，支持断点续传。"""
 
@@ -32,6 +41,9 @@ class IndexWorker:
     def start(self) -> None:
         self._thread.start()
 
+    def is_alive(self) -> bool:
+        return self._thread.is_alive()
+
     def wake(self) -> None:
         self._wake.set()
 
@@ -42,19 +54,39 @@ class IndexWorker:
         self._thread.join(timeout=3)
 
     def _run(self) -> None:
+        # 已领取的任务不能重新 claim。存储忙时保留书号和待写入的失败原因。
+        book_id: str | None = None
+        failure: str | None = None
+        delay = 0.1
         while not self._stop.is_set():
-            # 从 SQLite 领取排队的书籍。没有任务时等上传或重试唤醒，并定期再检查。
-            self._wake.clear()
-            book_id: str | None = self.store.claim_job()
-            if book_id is None:
-                self._wake.wait(timeout=3)
-                continue
             try:
-                self._index(book_id)
+                if book_id is None:
+                    self._wake.clear()
+                    book_id = self.store.claim_job()
+                    if book_id is None:
+                        delay = 0.1
+                        self._wake.wait(timeout=3)
+                        continue
+                if failure is None:
+                    self._index(book_id)
+                else:
+                    self.store.fail_job(book_id, failure)
+                book_id = failure = None
+                delay = 0.1
             except Exception as error:
+                # 领取或记录失败时必须重试同一步。批次写锁超时则从已提交进度续建。
+                if book_id is None or failure is not None or _storage_busy(error):
+                    LOG.warning("Index storage unavailable (%s), retrying in %.1fs: %s", book_id, delay, error)
+                    self._stop.wait(delay)
+                    delay = min(delay * 2, 5.0)
+                    continue
                 LOG.exception("Book index failed: %s", book_id)
-                detail: str = str(error) if isinstance(error, FileNotFoundError) else "本地向量模型运行失败。请检查模型文件和运行环境后重试。"
-                self.store.fail_job(book_id, detail)
+                if isinstance(error, sqlite3.Error):
+                    failure = "索引读写失败。请检查本地存储后重试。"
+                elif isinstance(error, FileNotFoundError):
+                    failure = str(error)
+                else:
+                    failure = "本地向量模型运行失败。请检查模型文件和运行环境后重试。"
 
     def _batch_size(self) -> int:
         if self.batch_size is not None:

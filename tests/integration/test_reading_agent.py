@@ -14,7 +14,7 @@ from reader.library import BookStatus, Paragraph, Position, Store
 from reader.llm import ModelMessage, ModelPayload, SettingsFile
 from reader.retrieval import IndexWorker, SearchDetails
 from reader.strategies import (
-    Answerer, BaseStrategy, ConversationTurn, create_strategy,
+    Answerer, BaseStrategy, ConversationTurn, ReadingResult, create_strategy,
 )
 from reader.tools import Evidence, ModelPassage, ToolRecord
 from reader.web import ReaderServer
@@ -153,7 +153,7 @@ class ReadingAgentTest(unittest.TestCase):
         self.assertEqual(len(hybrid_call["evidence"]), 6)
 
     def test_same_passage_merges_sources_and_partial_block_is_searchable(self) -> None:
-        self.reader.answers = BaseStrategy(
+        self.reader.reading.strategy = BaseStrategy(
             self.store, self.settings, self.runtime, recent_chars=200, top_k=6,
         )
         self.replies.append({"content": "第 11 章半块提到北渡口改道 [1]。"})
@@ -282,21 +282,52 @@ class ReadingAgentTest(unittest.TestCase):
         self.assertEqual(result["evidence"], [])
         self.assertEqual(result["retrieval"]["model_requests"], 0)
 
-    def test_index_is_required_and_http_accepts_custom_answerer(self) -> None:
-        unindexed_id: str = self.store.import_book(sample_book("索引尚未建立"))["id"]
-        self.book_id = unindexed_id
-        self.assertEqual(self.ask("问题")[0], 409)
+    def test_custom_strategy_cannot_skip_index_and_history_guards(self) -> None:
+        calls: list[tuple[Position, Sequence[ConversationTurn]]] = []
 
         class OtherAnswerer:
             def ask(
-                self,
-                book_id: str,
-                question: str,
-                history: Sequence[ConversationTurn] = (),
-            ) -> dict[str, object]:
-                return {"book_id": book_id, "answer": question, "turns": len(history)}
+                self, book_id: str, question: str, history: Sequence[ConversationTurn] = (),
+                *, boundary: Position,
+            ) -> ReadingResult:
+                calls.append((boundary, history))
+                return {
+                    "answer": "未找到依据", "missing_evidence": True, "evidence": [],
+                    "boundary": {"chapter": boundary.chapter, "offset": boundary.offset},
+                    "retrieval": {"calls": [], "call_count": 0, "model_requests": 0, "budgets": {}},
+                }
 
-        self.reader.answers = cast(Answerer, OtherAnswerer())
-        status, result = self.ask("自定义策略", history=[{"question": "q", "answer": "a", "boundary": {"chapter": 0, "offset": 1}}])
+        self.reader.reading.strategy = OtherAnswerer()
+        ready = self.book_id
+        self.book_id = self.store.import_book(sample_book("索引尚未建立"))["id"]
+        self.assertEqual(self.ask()[0], 409)
+        self.assertEqual(calls, [])
+        self.book_id = ready
+        safe: ConversationTurn = {"question": "q", "answer": "a", "boundary": {"chapter": 0, "offset": 1}}
+        unsafe: ConversationTurn = {"question": "q", "answer": "越界", "boundary": {"chapter": 11, "offset": 1}}
+        status, result = self.ask(history=[safe, unsafe, safe])
         self.assertEqual(status, 200)
-        self.assertEqual(result, {"book_id": unindexed_id, "answer": "自定义策略", "turns": 1})
+        self.assertEqual(result["answer"], "未找到依据")
+        self.assertEqual(calls, [(Position(10, self.offset), [safe])])
+
+    def test_incomplete_or_out_of_scope_strategy_results_are_rejected(self) -> None:
+        self.replies.append({"content": "回答 [1]"})
+        _, valid = self.ask()
+
+        class InvalidAnswerer:
+            def ask(self, *args: object, **kwargs: object) -> dict[str, object]:
+                return dict(result)
+
+        self.reader.reading.strategy = cast(Answerer, InvalidAnswerer())
+        for result in (
+            {"answer": "缺少证据和边界"},
+            {**valid, "boundary": {"chapter": 11, "offset": 1}},
+            {**valid, "retrieval": {**valid["retrieval"], "calls": [{}]}},
+            {**valid, "evidence": [{**valid["evidence"][0], "text": "未读密信"}]},
+        ):
+            with self.subTest(keys=result.keys()):
+                status, error = self.ask()
+                self.assertEqual(status, 502)
+                self.assertEqual(set(error), {"error"})
+                self.assertNotIn("未读密信", error["error"])
+        self.assertEqual(self.post("progress", {"chapter": 1, "offset": 0})[0], 200)

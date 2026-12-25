@@ -19,7 +19,7 @@ from ._builtin import (
     top_k_arg,
 )
 from ._context import ReadingContext
-from ._registry import Tool, ToolSession, model_passages
+from ._registry import Tool, ToolSession, model_passages, validate_candidates
 from ._types import (
     BudgetUsage,
     Evidence,
@@ -66,4 +66,5 @@ __all__ = [
     "query_arg",
     "recent_chars_arg",
     "top_k_arg",
+    "validate_candidates",
 ]
