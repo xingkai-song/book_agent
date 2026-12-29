@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""书伴本机启动入口。仅依赖 Python 标准库、Docker Compose 和 npm。"""
+import argparse
+import fcntl
+import hashlib
+import http.client
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parent
+LOCAL = ROOT / "data/local-run"
+ENV_FILE = LOCAL / "shuban.env"
+PROJECT = os.environ.get("BOOK_LOCAL_PROJECT", "shuban-local")
+PORT = int(os.environ.get("BOOK_LOCAL_PORT", "8765"))
+COMPOSE = ["docker", "compose", "-p", PROJECT, "--env-file", str(ENV_FILE),
+           "-f", "compose.yaml", "-f", "deploy/compose.local.yaml"]
+
+
+def compose(*args, **options):
+    return subprocess.run([*COMPOSE, *args], check=True, **options)
+
+
+def digest(paths):
+    result = hashlib.sha256()
+    for path in sorted(paths):
+        if path.is_file() and "__pycache__" not in path.parts:
+            result.update(str(path).encode() + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+    return result.hexdigest()
+
+
+def frontend():
+    web = Path("frontend")
+    manifests = [web / "package.json", web / "package-lock.json"]
+    installed = web / "node_modules/.package-lock.json"
+    if (not (web / "node_modules/.bin/vite").exists() or not installed.exists()
+            or any(p.stat().st_mtime_ns > installed.stat().st_mtime_ns for p in manifests)):
+        subprocess.run(["npm", "--prefix", "frontend", "ci", "--no-audit", "--no-fund"], check=True)
+    source = digest([*manifests, web / "index.html", web / "vite.config.ts",
+                     *web.glob("src/**/*"), *web.glob("public/**/*")])
+    stamp = LOCAL / "frontend.sha256"
+    assets = [web / "dist" / name for name in ("index.html", "app.js", "style.css")]
+    if stamp.exists() and stamp.read_text() == source and all(p.is_file() for p in assets):
+        return
+    subprocess.run(["npm", "--prefix", "frontend", "run", "build"], check=True)
+    stamp.write_text(source)
+
+
+def ensure_images():
+    # 允许复用依赖齐全的旧镜像。离线检查只读当前锁文件，不启动旧应用。
+    for service, tag, groups in [("web", "app", []), ("bge", "bge", ["--group", "inference"])]:
+        check = subprocess.run([
+            "docker", "run", "--rm", "--pull=never", "--network=none", "--entrypoint", "uv",
+            "-e", "UV_CACHE_DIR=/tmp/uv", "-v", f"{ROOT}/pyproject.toml:/srv/pyproject.toml:ro",
+            "-v", f"{ROOT}/uv.lock:/srv/uv.lock:ro", f"{PROJECT}:{tag}",
+            "sync", "--frozen", "--offline", "--check", "--inexact", "--no-default-groups",
+            "--no-install-project", *groups,
+        ], capture_output=True)
+        if check.returncode:
+            print(f"缺少可用的 {tag} 依赖镜像，正在构建。", flush=True)
+            compose("build", service)
+
+
+def backup_if_upgrading():
+    plan = compose("run", "--rm", "--no-deps", "-T", "init", "python", "manage.py",
+                   "showmigrations", "--plan", stdout=subprocess.PIPE, text=True).stdout
+    if "[ ]" not in plan or "[X]" not in plan:
+        return
+    compose("stop", "proxy", "web", "index", "qa")
+    folder = Path(tempfile.mkdtemp(prefix="backup-" + time.strftime("%Y%m%d-%H%M%S-"), dir=LOCAL))
+    print(f"数据库需要升级，正在备份到 {folder}", flush=True)
+    with (folder / "database.dump").open("xb") as db:
+        compose("exec", "-T", "db", "pg_dump", "-U", "shuban", "-Fc", "shuban", stdout=db)
+    with (folder / "books.tar.gz").open("xb") as books:
+        compose("run", "--rm", "--no-deps", "-T", "web", "tar", "-C", "/srv/data/private",
+                "-czf", "-", ".", stdout=books)
+    if not (folder / "database.dump").stat().st_size or not (folder / "books.tar.gz").stat().st_size:
+        raise SystemExit("备份为空，已停止升级。")
+
+
+def start():
+    if not ENV_FILE.exists():
+        volumes = subprocess.check_output(["docker", "volume", "ls", "-q"], text=True).splitlines()
+        if f"{PROJECT}_database" in volumes:
+            raise SystemExit(f"检测到原数据库，请先恢复原配置 {ENV_FILE}，不能用新密钥覆盖。")
+        (LOCAL / "certs").mkdir(exist_ok=True)
+        subprocess.run([sys.executable, "deploy/create_env.py", "--host", "127.0.0.1",
+                        "--certs", str(LOCAL / "certs"), "--output", str(ENV_FILE)], check=True)
+    compose("config", "--quiet")
+    ensure_images()
+    frontend()
+    print("正在检查本地数据库和待执行的迁移…", flush=True)
+    compose("--progress", "quiet", "up", "-d", "--wait", "--no-build", "db")
+    backup_if_upgrading()
+    print("正在启动书伴并检查服务状态…", flush=True)
+    compose("--progress", "quiet", "up", "-d", "--no-build", "--wait", "--wait-timeout", "180")
+    for _ in range(20):
+        client = http.client.HTTPConnection("127.0.0.1", PORT, timeout=2)
+        try:
+            client.request("GET", "/")
+            page = client.getresponse()
+            ready = page.status == 200 and b"/app.js" in page.read()
+            client.request("GET", "/api/me")
+            if ready and client.getresponse().status in (200, 401):
+                print(f"书伴已启动  http://127.0.0.1:{PORT}")
+                return
+        except (OSError, http.client.HTTPException):
+            pass
+        finally:
+            client.close()
+        time.sleep(0.5)
+    raise SystemExit("入口尚未就绪，请运行 ./start logs 查看日志。")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["up", "stop", "status", "logs", "invite"], nargs="?", default="up")
+    action = parser.parse_args().action
+    os.chdir(ROOT)
+    # 本地密钥和数据库配置取自专用文件，避免继承当前终端的其他部署设置。
+    for name in ("PGPASSWORD", "SHUBAN_SECRET", "SHUBAN_KEYRING", "SHUBAN_BGE_TOKEN", "SHUBAN_CERT_DIR"):
+        os.environ.pop(name, None)
+    os.environ.update(SHUBAN_BIND=f"127.0.0.1:{PORT}", SHUBAN_HOSTS="127.0.0.1,localhost",
+                      SHUBAN_BUCKET="", BOOK_SOURCE=digest([Path("manage.py"), *Path("backend").rglob("*.py")]))
+    if action != "up" and not ENV_FILE.exists():
+        raise SystemExit("尚未初始化，请先运行 ./start。")
+    LOCAL.mkdir(parents=True, exist_ok=True)
+    with (LOCAL / "start.lock").open("a") as lock:
+        if action in ("up", "stop"):
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if action == "up":
+            start()
+        elif action == "stop":
+            compose("stop")
+        elif action == "status":
+            compose("ps", "-a")
+        elif action == "logs":
+            compose("logs", "--tail=80", "-f")
+        elif action == "invite":
+            compose("exec", "-T", "web", "python", "manage.py", "invite")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BlockingIOError:
+        sys.exit("另一条启动或停止命令正在执行。")
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)
+    except OSError as error:
+        sys.exit(str(error))
