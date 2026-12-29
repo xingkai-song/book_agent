@@ -1,5 +1,5 @@
 # [Layer 2 · 伴读工具模块 · 内部实现] 单次问答的已读范围上下文。向所有可插拔工具提供统一的已读块查询（含未读完半块）与单问缓存。
-from reader.library import Block, Position, Store
+from reader.library import Block, Position, ReadStore
 from reader.retrieval import RetrievalRuntime
 
 
@@ -10,10 +10,10 @@ class ReadingContext:
     使任何可插拔工具都只能安全地读取已读范围内的原文（包含边界所在块的截断前缀）。
     """
 
-    def __init__(self, book_id: str, boundary: Position, store: Store, runtime: RetrievalRuntime) -> None:
+    def __init__(self, book_id: str, boundary: Position, store: ReadStore, runtime: RetrievalRuntime) -> None:
         self.book_id: str = book_id  # 当前提问书籍的 32 位 ID
         self.boundary: Position = boundary  # 本轮问答锁定的「已读位置」上限，整轮不可变
-        self.store: Store = store  # 书库存储，用于按边界查询已读块、半块或最近原文
+        self.store: ReadStore = store  # 书库存储，用于按边界查询已读块、半块或最近原文
         self.runtime: RetrievalRuntime = runtime  # 本地检索模型运行时（向量编码与重排）
         self._blocks_cache: dict[bool, list[Block]] = {}  # 单次问答级块缓存：key 为是否加载向量字节 (include_vectors)
 

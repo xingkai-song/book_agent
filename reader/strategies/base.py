@@ -1,10 +1,10 @@
 # [Layer 3 · 伴读策略模块 · 独立策略实现] baseline 策略（base）：固定调用最近已读原文与混合检索工具，将去重证据连同安全历史直接交给模型单次输出。
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 import json
 
-from reader.library import Position, Store
+from reader.library import Position, ReadStore
 from reader.llm import (
-    ModelMessage, ModelRequestError, Settings, SettingsFile, request_model,
+    ModelMessage, ModelRequestError, SettingsFile, request_model,
 )
 from reader.retrieval import RetrievalRuntime
 from reader.tools import (
@@ -37,16 +37,18 @@ class BaseStrategy:
 
     def __init__(
         self,
-        store: Store,
-        settings: SettingsFile,
+        store: ReadStore,
+        settings: SettingsFile | None,
         runtime: RetrievalRuntime,
         *,
+        generate: Callable[[dict], ModelMessage] | None = None,
         recent_chars: int = DEFAULT_RECENT_CHARS,
         top_k: int = DEFAULT_TOP_K,
         max_history: int = MAX_HISTORY_TURNS,
     ) -> None:
-        self.store: Store = store
-        self.settings: SettingsFile = settings
+        self.store: ReadStore = store
+        self.generate = generate
+        self.settings = settings
         self.runtime: RetrievalRuntime = runtime
         self.recent_chars: int = recent_chars
         self.top_k: int = top_k
@@ -59,7 +61,7 @@ class BaseStrategy:
         history: Sequence[ConversationTurn] = (),
         *, boundary: Position,
     ) -> ReadingResult:
-        settings: Settings = self.settings.load()
+        settings = self.settings.load() if self.settings else None
         context: ReadingContext = ReadingContext(book_id, boundary, self.store, self.runtime)
         session: ToolSession = ToolSession(
             [
@@ -100,7 +102,11 @@ class BaseStrategy:
 
             model_requests += 1
             sent_evidence = session.evidence_snapshot()
-            reply_message: ModelMessage = request_model(settings, {"messages": messages})
+            if self.generate:
+                reply_message = self.generate({"messages": messages})
+            else:
+                assert settings is not None
+                reply_message = request_model(settings, {"messages": messages})
             reply: object = reply_message.get("content")
             if not isinstance(reply, str) or not reply.strip():
                 raise ModelRequestError("模型服务返回了空的回答。")

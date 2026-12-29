@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, TypeAlias, TypedDict
 
 
-Provider: TypeAlias = Literal["openai", "codex", "antigravity"]
+Provider: TypeAlias = Literal["openai"]
 ModelPayload: TypeAlias = dict[str, Any]  # 策略提供的请求字典（含 messages/tools/tool_choice 等）
 ModelMessage: TypeAlias = dict[str, Any]  # 对话消息字典（含 role/content/tool_calls/reasoning_content 等）
 ToolCall: TypeAlias = dict[str, Any]  # 模型返回的单个工具调用对象（含 id/type/function）
@@ -45,6 +45,7 @@ class Settings:
     api_key: str = field(default="", repr=False)
     model: str = ""  # 模型名称 ID
     provider: Provider = "openai"
+    public_only: bool = False  # 用户自定义端点必须直接连接公网 HTTPS 服务。
 
     def public(self) -> PublicSettings:
         # 浏览器需要知道有没有配置 Key，实际密钥只由服务端在发模型请求时使用。

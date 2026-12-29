@@ -1,263 +1,148 @@
 import { useEffect, useRef, useState } from "react";
-import { saveSettings, testSettings } from "../../shared/api/client";
-import type { FeedbackMessage, Provider, PublicSettings, SettingsInput } from "../../shared/types/reader";
+import { post } from "../../shared/api/client";
+import { errorMessage } from "../../shared/feedback";
+import type { Account, Choice, PersonalProfile } from "../../shared/types/reader";
+import type { useSettings } from "./useSettings";
 
-const PROVIDER_HINTS: Record<Provider, string> = {
-  openai: "使用支持 Chat Completions 的服务。更换地址时请重新填写密钥。",
-  codex: "使用本机 Codex 登录。首次使用请在终端运行 codex login。",
-  antigravity: "使用本机 agy 登录。首次使用请运行 agy login，用 agy models 查看可用模型。CLI 可能保留会话记录。",
-};
-
-const EMPTY_STATUS: FeedbackMessage = { message: "", error: false };
-
-export interface SettingsOpenRequest {
-  id: number;
-  settings: PublicSettings;
+interface Props {
+  settings: ReturnType<typeof useSettings>;
+  account: Account;
+  logout: () => void;
+  error: string;
 }
 
-interface SettingsDialogProps {
-  openRequest: SettingsOpenRequest | null;
-  dialogRef: React.RefObject<HTMLDialogElement | null>;
-  onSaved: (settings: PublicSettings) => void;
+export function SettingsDialog({ settings, account, logout, error }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const { choice, models, profiles } = settings;
+  const [source, setSource] = useState<Choice["source"]>(choice?.source ?? (models.length ? "platform" : "personal"));
+  const [selected, choose] = useState(choice?.source === "platform" ? choice.model_id : models[0]?.id);
+  const model = models.find(m => m.id === selected);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return <dialog ref={ref} onClose={() => settings.show(false)} aria-label="设置">
+    <div className="pane-heading"><h2>账号与模型</h2>
+      <button className="button quiet" onClick={() => settings.show(false)}>关闭</button>
+    </div>
+    <section className="settings-fields">
+      <div className="profile-row"><strong>{account.username}</strong>
+        <button className="button secondary" onClick={logout}>退出登录</button></div>
+      {error && <p role="alert">{error}</p>}
+      <label>费用来源<select value={source} disabled={busy}
+        onChange={e => setSource(e.target.value as Choice["source"])}>
+        <option value="platform">平台额度</option>
+        <option value="personal">BYOK · 我的 API Key</option>
+      </select></label>
+      {source === "personal"
+        ? <PersonalSettings settings={settings} busy={busy} setBusy={setBusy}
+            initial={choice?.source === "personal"
+              ? profiles.find(p => p.version === choice.profile_version) ?? profiles[0] : profiles[0]} />
+        : models.length === 0 ? <p className="muted">暂无平台模型。可切换到 BYOK，自行填写模型服务。</p> : <>
+          <label>回答模型<select value={model?.id ?? ""} onChange={e => choose(Number(e.target.value))}>
+            {!model && <option value="">请选择模型</option>}
+            {models.map(m => <option key={m.id} value={m.id}>{m.provider_name} · {m.name}</option>)}
+          </select></label>
+          {model && <p className="muted">之后的问题、已读证据和相关对话将发送给 {model.provider_name}。</p>}
+          <button className="button primary" disabled={!model}
+            onClick={() => model && settings.save({ model_id: model.id, source: "platform" })}>应用设置</button>
+        </>}
+    </section>
+  </dialog>;
 }
 
-export function SettingsDialog({ openRequest, dialogRef, onSaved }: SettingsDialogProps) {
-  const formRef = useRef<HTMLFormElement | null>(null);
-  const revisionRef = useRef(0);
-  const lastOpenIdRef = useRef(-1);
+function PersonalSettings({ settings, initial, busy, setBusy }: {
+  settings: Props["settings"]; initial?: PersonalProfile; busy: boolean; setBusy: (busy: boolean) => void;
+}) {
+  const [selected, select] = useState<PersonalProfile | null>();
+  const current = selected === undefined ? initial : selected;
+  const [url, setUrl] = useState<string>();
+  const [name, setName] = useState<string>();
+  const [secret, setSecret] = useState("");
+  const [message, setMessage] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const base = url ?? current?.base_url ?? "";
+  const model = name ?? current?.model ?? "";
+  const normalized = base.trim().replace(/\/+$/, "");
+  const changedUrl = normalized !== current?.base_url;
+  const dirty = changedUrl || model.trim() !== current?.model || !!secret;
+  const ready = !!normalized && !!model.trim() && (!changedUrl || !!secret.trim());
 
-  const [settings, setSettings] = useState<PublicSettings | null>(null);
-  const [provider, setProvider] = useState<Provider>("openai");
-  const [baseUrl, setBaseUrl] = useState("");
-  const [model, setModel] = useState("");
-  const [apiKey, setApiKey] = useState("");
-  const [clearKey, setClearKey] = useState(false);
-  const [status, setStatus] = useState<FeedbackMessage>(EMPTY_STATUS);
-  const [testing, setTesting] = useState(false);
-  const [saving, setSaving] = useState(false);
+  function reset(next: PersonalProfile | null) {
+    select(next);
+    setUrl(undefined);
+    setName(undefined);
+    setSecret("");
+    setMessage("");
+    setConfirming(false);
+  }
 
-  const clearConnectionStatus = () => {
-    revisionRef.current += 1;
-    setStatus(EMPTY_STATUS);
-  };
+  function edit() {
+    // 固定开始编辑时看到的版本，避免后台刷新将草稿绑定到另一份配置。
+    if (selected === undefined) select(current ?? null);
+    setMessage("");
+    setConfirming(false);
+  }
 
-  const applyProfile = (currentSettings: PublicSettings, nextProvider: Provider) => {
-    const profile = currentSettings.profiles[nextProvider];
-    setProvider(nextProvider);
-    setBaseUrl(profile.base_url);
-    setModel(profile.model);
-    // 换服务时清空密码框，未提交的密钥不能带到另一家服务。
-    setApiKey("");
-    setClearKey(false);
-    clearConnectionStatus();
-  };
-
-  useEffect(() => {
-    if (!openRequest || openRequest.id === lastOpenIdRef.current) return;
-    lastOpenIdRef.current = openRequest.id;
-    setSettings(openRequest.settings);
-    applyProfile(openRequest.settings, openRequest.settings.provider);
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
-  }, [openRequest, dialogRef]);
-
-  const compatible = provider === "openai";
-  const profile = settings?.profiles[provider];
-  const hasApiKey = Boolean(profile?.has_api_key);
-
-  const currentInput = (): SettingsInput => ({
-    provider,
-    base_url: baseUrl,
-    model,
-    api_key: apiKey,
-    clear_key: clearKey,
-  });
-
-  const handleProviderChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const nextProvider = event.target.value as Provider;
-    if (settings) {
-      applyProfile(settings, nextProvider);
-    } else {
-      setProvider(nextProvider);
-      setApiKey("");
-      setClearKey(false);
-      clearConnectionStatus();
-    }
-  };
-
-  const handleFormInput = () => {
-    clearConnectionStatus();
-  };
-
-  const handleDialogClose = () => {
-    clearConnectionStatus();
-    setApiKey("");
-  };
-
-  const handleTestConnection = async () => {
-    if (!formRef.current?.reportValidity()) return;
-    const revision = ++revisionRef.current;
-    setTesting(true);
-    setStatus({ message: "正在测试连接…", error: false });
+  async function act(action: "test" | "apply" | "delete") {
+    let profile = current;
+    setBusy(true);
+    setMessage("");
     try {
-      await testSettings(currentInput());
-      if (revision === revisionRef.current) {
-        setStatus({ message: "连接成功，模型已回复。", error: false });
+      if (action === "delete" && profile) {
+        await post("/api/me/keys/" + profile.id, { version: profile.version }, "DELETE");
+        settings.updateProfile(profile.id);
+        reset(null);
+        setMessage("已删除个人配置。");
+        return;
       }
-    } catch (error) {
-      if (revision === revisionRef.current) {
-        setStatus({
-          message: error instanceof Error ? error.message : "请求未能完成。",
-          error: true,
-        });
+      if (dirty) {
+        const data = { base_url: normalized, model: model.trim(), api_key: secret.trim() || undefined };
+        profile = profile
+          ? await post<PersonalProfile>("/api/me/keys/" + profile.id, { ...data, version: profile.version }, "PUT")
+          : await post<PersonalProfile>("/api/me/keys", data);
+        settings.updateProfile(profile.id, profile);
+        reset(profile);
       }
-    } finally {
-      setTesting(false);
-    }
-  };
+      if (!profile) return;
+      if (action === "test") {
+        setMessage("正在测试已保存的配置…");
+        await post("/api/me/keys/" + profile.id + "/test", { version: profile.version });
+        setMessage("连接成功。");
+      } else {
+        settings.save({ source: "personal", profile_version: profile.version });
+      }
+    } catch (e) { setMessage(errorMessage(e)); }
+    finally { setBusy(false); }
+  }
 
-  const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    clearConnectionStatus();
-    setSaving(true);
-    try {
-      const saved = await saveSettings(currentInput());
-      setSettings(saved);
-      setApiKey("");
-      dialogRef.current?.close();
-      onSaved(saved);
-    } catch (error) {
-      setStatus({
-        message: error instanceof Error ? error.message : "请求未能完成。",
-        error: true,
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <dialog
-      ref={dialogRef}
-      id="settings-dialog"
-      aria-labelledby="settings-title"
-      onClose={handleDialogClose}
-    >
-      <form
-        ref={formRef}
-        id="settings-form"
-        className="settings-form"
-        onInput={handleFormInput}
-        onSubmit={handleSave}
-      >
-        <div className="pane-heading">
-          <h2 id="settings-title">AI 设置</h2>
-          <button
-            className="button quiet"
-            id="settings-close"
-            type="button"
-            onClick={() => dialogRef.current?.close()}
-          >
-            关闭
-          </button>
-        </div>
-        <div className="settings-fields">
-          <label>
-            AI 服务
-            <select
-              id="ai-provider"
-              aria-describedby="provider-hint"
-              value={provider}
-              onChange={handleProviderChange}
-            >
-              <option value="openai">OpenAI 兼容接口</option>
-              <option value="codex">Codex SDK</option>
-              <option value="antigravity">Antigravity CLI</option>
-            </select>
-          </label>
-          <p id="provider-hint" className="muted">
-            {PROVIDER_HINTS[provider]}
-          </p>
-          <label id="base-url-row" hidden={!compatible}>
-            Base URL
-            <input
-              id="base-url"
-              type="url"
-              placeholder="https://api.openai.com/v1"
-              required
-              disabled={!compatible}
-              value={baseUrl}
-              onChange={(event) => setBaseUrl(event.target.value)}
-            />
-          </label>
-          <label>
-            模型名
-            <input
-              id="model-name"
-              type="text"
-              maxLength={200}
-              placeholder={compatible ? "服务商提供的模型 ID" : "留空使用本机默认模型"}
-              value={model}
-              onChange={(event) => setModel(event.target.value)}
-            />
-          </label>
-          <label id="api-key-row" hidden={!compatible}>
-            API Key
-            <input
-              id="api-key"
-              type="password"
-              maxLength={2000}
-              autoComplete="off"
-              disabled={!compatible}
-              placeholder={hasApiKey ? "已保存，留空沿用" : "输入服务密钥"}
-              value={apiKey}
-              onChange={(event) => setApiKey(event.target.value)}
-            />
-          </label>
-          <label className="check-row" id="clear-key-row" hidden={!hasApiKey}>
-            <input
-              id="clear-key"
-              type="checkbox"
-              checked={clearKey}
-              onChange={(event) => setClearKey(event.target.checked)}
-            />
-            清除已保存的 API Key
-          </label>
-          <p className="muted">
-            提问会将已读片段、问题和相关对话发送给所选服务。测试连接只发送一条测试消息。
-          </p>
-          <p
-            id="settings-status"
-            className="feedback"
-            role="status"
-            hidden={!status.message}
-            data-error={String(status.error)}
-          >
-            {status.message}
-          </p>
-          <div className="settings-actions">
-            <button
-              className="button secondary"
-              id="test-connection"
-              type="button"
-              disabled={testing}
-              onClick={handleTestConnection}
-            >
-              测试连接
-            </button>
-            <button
-              className="button primary"
-              id="save-settings"
-              type="submit"
-              disabled={saving}
-            >
-              保存设置
-            </button>
-          </div>
-        </div>
-      </form>
-    </dialog>
-  );
+  return <>
+    {!!settings.profiles.length && <label>个人配置<select value={current?.id ?? ""} disabled={busy}
+      onChange={e => reset(settings.profiles.find(p => p.id === Number(e.target.value)) ?? null)}>
+      {settings.profiles.map(p => <option key={p.id} value={p.id}>
+        {new URL(p.base_url).host} · {p.model || "待填写模型 ID"} · {p.suffix}
+      </option>)}
+      <option value="">＋ 新增配置</option>
+    </select></label>}
+    <label>Base URL<input type="url" autoComplete="off" spellCheck={false} maxLength={500}
+      placeholder="https://api.example.com/v1" disabled={busy} value={base}
+      onChange={e => { edit(); setUrl(e.target.value); setSecret(""); }} /></label>
+    <label>模型 ID<input autoComplete="off" spellCheck={false} maxLength={200}
+      placeholder="填写供应商提供的模型 ID" disabled={busy} value={model}
+      onChange={e => { edit(); setName(e.target.value); }} /></label>
+    <label>个人 API Key {current && !changedUrl && "· 已保存尾号 " + current.suffix}
+      <input type="password" autoComplete="off" maxLength={2000} disabled={busy} value={secret}
+        placeholder={!current ? "粘贴密钥" : changedUrl ? "地址已变化，请重新填写密钥" : "留空保留原密钥"}
+        onChange={e => { edit(); setSecret(e.target.value); }} /></label>
+    <p className="muted">使用兼容 Chat Completions 的公网 HTTPS 服务，系统会自动追加 /chat/completions。
+      提问时，问题、已读证据和相关对话会发送到该地址，费用由你的密钥承担。</p>
+    <div className="settings-actions">
+      {current && <button className="button quiet" disabled={busy} onClick={() =>
+        confirming ? act("delete") : setConfirming(true)}>{confirming ? "确认删除" : "删除配置"}</button>}
+      <button className="button secondary" disabled={busy || !ready}
+        onClick={() => act("test")}>{dirty ? "保存并测试" : "测试连接"}</button>
+      <button className="button primary" disabled={busy || !ready}
+        onClick={() => act("apply")}>{dirty ? "保存并应用" : "应用设置"}</button>
+    </div>
+    <p className="muted">测试只发送固定短消息，每天限 20 次，可能产生费用。连接失败时不会改用平台额度。</p>
+    {message && <p className="feedback" role="status">{message}</p>}
+  </>;
 }

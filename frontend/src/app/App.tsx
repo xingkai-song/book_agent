@@ -10,14 +10,18 @@ import { ToastNotice } from "../shared/components/ToastNotice";
 import { TopBar } from "../shared/components/TopBar";
 import { useNotice } from "../shared/hooks/useNotice";
 
-export function App() {
+import type { Account } from "../shared/types/reader";
+
+interface AppProps { account: Account; logout: () => void; error: string }
+
+export function App({ account, logout, error }: AppProps) {
   const { notice, notify } = useNotice();
-  const { open, ...settings } = useSettings(notify);
+  const settings = useSettings(notify, account.id);
+  const { open } = settings;
   const reading = useReadingProgress(notify);
   const { book, goHome } = reading;
   const shelf = useBookshelf(!book, notify, reading.announce);
-  // 阅读视图随书籍切换而卸载，会话和进行中的请求保留到本标签页关闭或刷新。
-  const chat = useConversation(book, reading.applyStatus);
+  const chat = useConversation(book, reading.applyStatus, settings);
 
   useEffect(() => {
     document.title = book ? `${book.title} · 书伴` : "书伴";
@@ -42,7 +46,7 @@ export function App() {
           <ShelfView {...shelf} onOpenBook={reading.openBook} />
         </>
       )}
-      <SettingsDialog {...settings} />
+      {settings.visible && <SettingsDialog settings={settings} account={account} logout={logout} error={error} />}
       <ToastNotice notice={notice} />
     </>
   );

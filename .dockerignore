@@ -1,0 +1,10 @@
+*
+!pyproject.toml
+!uv.lock
+!manage.py
+!reader
+!reader/**
+!shuban
+!shuban/**
+**/__pycache__/
+**/*.pyc

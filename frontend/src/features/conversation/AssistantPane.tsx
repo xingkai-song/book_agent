@@ -57,6 +57,12 @@ export function AssistantPane({
       </div>
       <div id="index-status" className="index-status">
         <IndexStatus book={book} onRetry={onRetryIndex} />
+        <button className="button quiet model-choice" onClick={chat.openSettings}>{chat.label}</button>
+        {chat.items.length > 0 && <select className="history-select" aria-label="切换对话"
+          disabled={waiting} value={chat.selected ?? ""} onChange={e => chat.select(e.target.value)}>
+          <option value="">新对话</option>
+          {chat.items.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+        </select>}
       </div>
       <div ref={panel} onScroll={rememberScroll} id="ask-result" className="ask-result" aria-live="polite">
         {turns.map((turn) => (
@@ -70,7 +76,7 @@ export function AssistantPane({
         {pending ? (
           <>
             <p className="ask-bubble answer-question">{pending.question}</p>
-            <p className="ask-bubble ask-note">正在查找证据并生成回答…</p>
+            <p className="ask-bubble ask-note">{chat.phase}</p>
           </>
         ) : notice ? (
           <p className={notice.error ? "ask-bubble ask-note ask-error" : "ask-bubble ask-note"}>
@@ -82,7 +88,7 @@ export function AssistantPane({
           </p>
         ) : null}
       </div>
-      <QuestionInput book={book} waiting={waiting} savingPosition={savingPosition}
+      <QuestionInput book={book} waiting={waiting || chat.loading} savingPosition={savingPosition}
         draft={chat.draft} onDraftChange={chat.setDraft} questionRef={questionRef} onSubmit={onSubmit} />
     </aside>
   );

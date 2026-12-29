@@ -358,6 +358,8 @@ def _read_cover(
 
 def _read_book(archive: ZipFile) -> Book:
     # container.xml 指向书包描述文件。manifest 用 ID 找文件，spine 给出正文的阅读顺序。
+    if len(archive.infolist()) > 15000:
+        raise BookFormatError("EPUB 内文件过多。")
     if sum(item.file_size for item in archive.infolist()) > 384 * 1024 * 1024:
         raise BookFormatError("这本 EPUB 解压后过大。")
     package_root: ET.Element | None = ET.fromstring(archive.read("META-INF/container.xml")).find(".//{*}rootfile")

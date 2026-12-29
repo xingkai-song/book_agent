@@ -2,7 +2,6 @@
 from collections.abc import Mapping
 import json
 import os
-import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Lock
@@ -18,9 +17,9 @@ API_KEY_ENV: str = "BOOK_AGENT_API_KEY"
 
 
 def _provider(value: object) -> Provider:
-    if value in ("openai", "codex", "antigravity"):
+    if value == "openai":
         return cast(Provider, value)
-    raise ValueError("请选择支持的 AI 服务。")
+    raise ValueError("旧模式已停用，请重新选择 API 服务。")
 
 
 def _text(values: Mapping[str, object], name: str, maximum: int) -> str:
@@ -72,12 +71,10 @@ class SettingsFile:
     def _candidate(values: Mapping[str, object], profiles: dict[Provider, Settings]) -> Settings:
         provider = _provider(values.get("provider", "openai"))
         old = profiles[provider]
-        url = _validate_base_url(_text(values, "base_url", 1000)) if provider == "openai" else ""
+        url = _validate_base_url(_text(values, "base_url", 1000))
         model = _text(values, "model", 200)
-        if provider != "openai" and model and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", model):
-            raise ValueError("请填写有效的模型 ID，或留空使用默认模型。")
         key = _text(values, "api_key", 2000)
-        if "\r" in key or "\n" in key or (provider != "openai" and key):
+        if "\r" in key or "\n" in key:
             raise ValueError("API Key 格式不正确。")
         if not key and not values.get("clear_key") and url == old.base_url:
             key = old.api_key
@@ -101,8 +98,7 @@ class SettingsFile:
                 previous_key = ""
             self._write_preferences({
                 "provider": provider, "base_url": profiles["openai"].base_url,
-                "model": profiles["openai"].model, "codex_model": profiles["codex"].model,
-                "antigravity_model": profiles["antigravity"].model,
+                "model": profiles["openai"].model,
             })
             if updated.api_key != previous_key:
                 self._write_key(updated.api_key)
@@ -121,8 +117,6 @@ class SettingsFile:
         prefs = self._preferences()
         return _provider(prefs.get("provider", "openai")), {
             "openai": Settings(prefs.get("base_url", Settings.base_url), env.get(API_KEY_ENV) or "", prefs.get("model", "")),
-            "codex": Settings("", "", prefs.get("codex_model", ""), "codex"),
-            "antigravity": Settings("", "", prefs.get("antigravity_model", ""), "antigravity"),
         }
 
     def _migrate_legacy_key(self) -> None:

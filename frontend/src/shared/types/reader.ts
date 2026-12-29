@@ -132,25 +132,35 @@ export interface BookConversation {
   notice: AnswerNotice | null;
 }
 
-export type Provider = "openai" | "codex" | "antigravity";
+export interface Account { id: number; username: string }
 
-export interface ModelProfile {
-  provider: Provider;
-  base_url: string;
-  model: string;
-  has_api_key: boolean;
+export interface AvailableModel {
+  id: number;
+  name: string;
+  provider_name: string;
 }
 
-export interface PublicSettings extends ModelProfile {
-  profiles: Record<Provider, ModelProfile>;
-}
-
-export interface SettingsInput {
-  provider: Provider;
+export interface PersonalProfile {
+  id: number;
+  version: string;
   base_url: string;
   model: string;
-  api_key: string;
-  clear_key: boolean;
+  suffix: string;
+}
+
+export type Choice =
+  | { source: "platform"; model_id: number }
+  | { source: "personal"; profile_version: string };
+
+export interface Task {
+  id: string;
+  conversation_id: string;
+  state: "queued" | "retrieving" | "generating" | "completed" | "failed" | "cancelled" | "uncertain";
+  error?: string;
+  question: string;
+  result?: AskResponse;
+  boundary: ReadingPosition;
+  progress_revision: number;
 }
 
 export interface CitationOrigin {

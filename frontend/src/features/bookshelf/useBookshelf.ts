@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchBooks, retryBookIndex, uploadBook } from "../../shared/api/client";
+import { api, bookPath, fetchBooks, retryBookIndex, uploadBook } from "../../shared/api/client";
 import { EMPTY_FEEDBACK, errorMessage, type Notify } from "../../shared/feedback";
 import { indexing, useIndexPolling } from "../../shared/hooks/useIndexPolling";
 import type { BookStatus } from "../../shared/types/reader";
@@ -36,7 +36,7 @@ export function useBookshelf(visible: boolean, notify: Notify, announce: (id: st
       const created = await uploadBook(file);
       announce(created.id);
       await refresh();
-      setFeedback({ message: `《${created.title}》已加入书架。`, error: false });
+      setFeedback({ message: "文件已收到，正文解析完成后即可打开。", error: false });
     } catch (error) {
       setFeedback({ message: errorMessage(error), error: true });
     } finally {
@@ -54,5 +54,14 @@ export function useBookshelf(visible: boolean, notify: Notify, announce: (id: st
     }
   }
 
-  return { books, loaded, uploading, uploadFeedback, onUpload: upload, onRetryIndex: retry };
+  async function onRemove(id: string) {
+    if (!window.confirm("从我的书架移除这本书及其进度和对话？")) return;
+    try {
+      await api(bookPath(id), { method: "DELETE" });
+      await refresh();
+      setFeedback(EMPTY_FEEDBACK);
+    } catch (e) { notify(errorMessage(e), true); }
+  }
+
+  return { onRemove, books, loaded, uploading, uploadFeedback, onUpload: upload, onRetryIndex: retry };
 }

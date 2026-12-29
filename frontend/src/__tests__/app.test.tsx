@@ -24,7 +24,15 @@ beforeEach(() => {
   status = book;
   reply = async () => Response.json(answer);
   vi.stubGlobal("fetch", vi.fn(async (path: string) => {
-    if (path.endsWith("/ask")) return reply();
+    if (path === "/api/models") return Response.json([{ id: 1, provider_name: "A", name: "chat" }]);
+    if (path === "/api/me/keys") return Response.json([]);
+    if (path.endsWith("/conversations")) return Response.json({ book: status, items: [] });
+    if (path.endsWith("/questions")) return Response.json({ id: "task", conversation_id: "session", state: "queued" });
+    if (path === "/api/questions/task") {
+      const result = await (await reply()).json();
+      return Response.json({ id: "task", conversation_id: "session", question: "哪里？", state: "completed",
+        book, boundary: answer.boundary, result });
+    }
     if (path.endsWith("/status")) return Response.json(status);
     if (path.endsWith("/chapters/0")) return Response.json({
       ...book.chapters[0],
@@ -43,10 +51,12 @@ afterEach(() => {
 });
 
 async function open() {
-  render(<App />);
+  render(<App account={{ id: 1, username: "reader" }} logout={vi.fn()} error="" />);
   fireEvent.click(await screen.findByRole("button", { name: /灯塔/ }));
   await screen.findByRole("heading", { name: "渡口" });
-  return screen.getByRole("textbox") as HTMLTextAreaElement;
+  const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+  await waitFor(() => expect(input.disabled).toBe(false));
+  return input;
 }
 
 it("typing a question does not recompute 300 unchanged paragraphs", async () => {
@@ -79,12 +89,12 @@ it("discards a delayed answer after a cross-tab rewind, even if progress later a
   const input = await open();
   fireEvent.change(input, { target: { value: "看见了什么" } });
   fireEvent.click(screen.getByRole("button", { name: "提问" }));
-  await screen.findByText("正在查找证据并生成回答…");
+  await waitFor(() => expect(resolve).toBeDefined());
   status = { ...book, progress_revision: 2, progress_offset: 1 };
   fireEvent.focus(window);
   await screen.findByText(/第 1 字$/);
   await act(async () => resolve(Response.json(answer)));
-  await screen.findByText(/已读位置已回退/);
+  await waitFor(() => expect(input.disabled).toBe(false));
   expect(screen.queryByText(/看见灯塔/)).toBeNull();
   status = { ...book, progress_revision: 3 };
   fireEvent.focus(window);
@@ -102,4 +112,26 @@ it("validates evidence, trace and the exact requested boundary before rendering"
   ]) {
     expect(() => parseAnswer(invalid, answer.boundary)).toThrow(/格式或已读范围/);
   }
+});
+
+it("reuses the first request id after a lost response and sends no browser history", async () => {
+  const original = fetch;
+  const bodies: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+    if (url.endsWith("/questions")) {
+      bodies.push(String(init.body));
+      if (bodies.length === 1) throw new TypeError("response lost");
+    }
+    return original(url, init);
+  }));
+  const input = await open();
+  fireEvent.change(input, { target: { value: "哪里？" } });
+  fireEvent.click(screen.getByRole("button", { name: "提问" }));
+  await screen.findByText(/看见灯塔/);
+  expect(bodies).toHaveLength(2);
+  expect(bodies[0]).toEqual(bodies[1]);
+  const body = JSON.parse(bodies[0]);
+  expect(body.request_id).toBeTruthy();
+  expect(body.history).toBeUndefined();
+  expect(body.progress_revision).toBe(1);
 });

@@ -1,7 +1,7 @@
 """策略可独立替换，HTTP 成功响应与失败诊断均须符合阅读页使用的契约。"""
 import json
 
-from reader.library import Block, Position, Store
+from reader.library import Block, Position, ReadStore
 from reader.llm import ModelRequestError
 from reader.strategies import ReadingErrorPayload, ReadingResult
 from reader.tools import validate_candidates
@@ -12,7 +12,7 @@ def _count(value: object) -> bool:
 
 
 def validate_payload(
-    store: Store, book_id: str, boundary: Position,
+    store: ReadStore, book_id: str, boundary: Position,
     result: ReadingResult | ReadingErrorPayload, *, failed: bool = False,
 ) -> None:
     try:

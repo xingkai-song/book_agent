@@ -1,6 +1,6 @@
-# [Layer 1 · LLM 模块 · 对外接口] 配置读写、OpenAI 兼容接口、Codex SDK 和 Antigravity CLI。
-# 本机服务在各自的临时进程中调用。
+"""仅支持 OpenAI 兼容 HTTP API。"""
 from ._client import request_model
+from ._public import public_base_url
 from ._settings import API_KEY_ENV, SettingsFile
 from ._types import (
     ModelMessage,
@@ -27,4 +27,5 @@ __all__ = [
     "ToolFunction",
     "ToolSchema",
     "request_model",
+    "public_base_url",
 ]

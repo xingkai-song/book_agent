@@ -23,7 +23,7 @@ export function Reader({ book, chat, savingPosition, onMark, onRetry, onGoHome, 
   const ui = useReaderPanels(page.settingPosition, page.setMarking);
   const { panels, mobile, setPanels, focus, tocButton } = ui;
   const { jumpTo, setMarking } = page;
-  const markDisabled = !!chat.pending || savingPosition;
+  const markDisabled = savingPosition;
 
   const cite = useCallback((passage: PassageLocation) => {
     jumpTo(passage, panels.assistant);

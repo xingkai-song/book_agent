@@ -39,3 +39,21 @@ PYTHONPATH=. .venv/bin/python -B .scratch/reading-evaluation/validate_dataset.py
 # 打印各场景样本的 span 与 key_facts 对照抽检：
 PYTHONPATH=. .venv/bin/python -B .scratch/reading-evaluation/validate_dataset.py --audit-spans
 ```
+
+## 多人版评测
+
+使用 [run_multi_user.py](run_multi_user.py) 通过 Django 的实际进度、提问、领取、生成和结果接口运行同一套冻结题目。评测与个人书架、线上服务分开。脚本只在 `SHUBAN_LOCAL=1`、`PGDATABASE=shuban_eval` 时运行。为该库单独配置 PostgreSQL、私有文件目录、应用密钥和凭据主密钥。停止其余消费者，脚本自行领取任务。
+
+在仓库根目录执行以下步骤。提前建好空的 `shuban_eval` 数据库，准备好已经核验的同版评测库及原始文件。最后一条命令需要另一个终端运行同令牌的 `python manage.py bge --device cpu`。
+
+```bash
+export PGDATABASE=shuban_eval SHUBAN_LOCAL=1
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py shell -c 'from django.contrib.auth.models import User; User.objects.get_or_create(username="eval_alice")'
+.venv/bin/python manage.py import_library .scratch/reading-evaluation/eval_store/library.sqlite3 \
+  --epubs books_example --trust-bge-m3 --apply --owner eval_alice
+.venv/bin/python .scratch/reading-evaluation/run_multi_user.py
+.venv/bin/python .scratch/reading-evaluation/run_multi_user.py --bge
+```
+
+第一轮使用固定向量和重排替身验证流程。第二轮调用内网 BGE，沿用原有的取证指标和边界检查。两轮的回答生成都使用本地固定格式替身，不发送正文给外部服务，不评判自由生成的事实性或剧透。计时包含 Django 测试客户端、队列、检索、模拟生成和取回结果，不含公网传输。旧 `run_eval.py` 保留用于单机基线对照。

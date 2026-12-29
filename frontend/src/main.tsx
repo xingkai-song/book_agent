@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/app.css";
-import { App } from "./app/App";
+import { Session } from "./app/Session";
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {
@@ -10,6 +10,6 @@ if (!rootEl) {
 
 createRoot(rootEl).render(
   <StrictMode>
-    <App />
+    <Session />
   </StrictMode>,
 );

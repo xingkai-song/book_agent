@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  fetchBookContents, fetchBookStatus, markBookProgress, retryBookIndex,
+  ProgressChangedError, ResourceMissing, fetchBookContents, fetchBookStatus, markBookProgress, retryBookIndex,
 } from "../../shared/api/client";
 import { errorMessage, type Notify } from "../../shared/feedback";
 import { indexing, useIndexPolling } from "../../shared/hooks/useIndexPolling";
@@ -41,8 +41,11 @@ export function useReadingProgress(notify: Notify) {
     if (!bookId) return;
     try {
       applyStatus(await fetchBookStatus(bookId));
-    } catch {
-      // 离线时保留当前状态，提问时服务端仍会核对已读位置。
+    } catch (error) {
+      if (error instanceof ResourceMissing) {
+        setBook(current => current?.id === bookId ? null : current);
+      }
+      // 暂时离线时保留当前页，提问时服务端仍会核对已读位置。
     }
   }, [bookId, applyStatus]);
   useIndexPolling(Boolean(book && indexing(book)), sync);
@@ -52,10 +55,12 @@ export function useReadingProgress(notify: Notify) {
     channel.current = bus;
     const receive = (event: MessageEvent) => { if (event.data === bookId) void sync(); };
     const visible = () => { if (!document.hidden) void sync(); };
+    const timer = window.setInterval(visible, 10000);
     bus?.addEventListener("message", receive);
     window.addEventListener("focus", sync);
     document.addEventListener("visibilitychange", visible);
     return () => {
+      clearInterval(timer);
       bus?.close();
       channel.current = null;
       window.removeEventListener("focus", sync);
@@ -79,7 +84,7 @@ export function useReadingProgress(notify: Notify) {
     const ticket = navigation.current;
     setSaving(active => new Set(active).add(bookId));
     try {
-      const updated = await markBookProgress(bookId, position);
+      const updated = await markBookProgress(bookId, position, book.progress_revision);
       applyStatus(updated);
       announce(bookId);
       if (ticket === navigation.current) {
@@ -87,6 +92,7 @@ export function useReadingProgress(notify: Notify) {
       }
       return true;
     } catch (error) {
+      if (error instanceof ProgressChangedError) applyStatus(error.book);
       if (ticket === navigation.current) notify(errorMessage(error), true);
       return false;
     } finally {

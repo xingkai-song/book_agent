@@ -1,0 +1,118 @@
+x-db: &database
+  PGHOST: db
+  PGUSER: shuban
+  PGDATABASE: shuban
+  PGPASSWORD: ${PGPASSWORD:?set PGPASSWORD}
+  SHUBAN_SECRET: ${SHUBAN_SECRET:?set SHUBAN_SECRET}
+  SHUBAN_HOSTS: ${SHUBAN_HOSTS:?set SHUBAN_HOSTS}
+x-storage: &storage
+  SHUBAN_BUCKET: ${SHUBAN_BUCKET:-}
+  SHUBAN_S3_ENDPOINT: ${SHUBAN_S3_ENDPOINT:-}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+  AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+x-inference: &inference
+  SHUBAN_BGE_TOKEN: ${SHUBAN_BGE_TOKEN:?set SHUBAN_BGE_TOKEN}
+  SHUBAN_BGE_URL: http://bge:8091
+x-app: &app
+  build:
+    context: .
+    target: app
+  image: shuban-local:app
+  restart: unless-stopped
+  depends_on:
+    init: {condition: service_completed_successfully}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: shuban
+      POSTGRES_USER: shuban
+      POSTGRES_PASSWORD: ${PGPASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "shuban"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  init:
+    <<: *app
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+    environment: *database
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput"]
+    volumes: [static:/srv/data/admin-static]
+  web:
+    <<: *app
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os, http.client
+          client = http.client.HTTPConnection("127.0.0.1", 8000, timeout=3)
+          client.request("GET", "/healthz", headers={"Host": os.environ["SHUBAN_HOSTS"].split(",")[0], "X-Forwarded-Proto": "https"})
+          assert client.getresponse().status == 204
+      interval: 10s
+      start_period: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      <<: [*database, *storage]
+      SHUBAN_KEYRING: ${SHUBAN_KEYRING:?set SHUBAN_KEYRING}
+    volumes: [private:/srv/data/private]
+  index:
+    networks: [default, inference]
+    <<: *app
+    environment:
+      <<: [*database, *storage, *inference]
+      SHUBAN_BATCH: ${SHUBAN_BATCH:-16}
+    volumes: [private:/srv/data/private:ro]
+    command: ["python", "manage.py", "worker", "index"]
+    mem_limit: 2g
+    stop_grace_period: 30s
+  qa:
+    networks: [default, inference]
+    <<: *app
+    environment:
+      <<: [*database, *inference]
+      SHUBAN_KEYRING: ${SHUBAN_KEYRING}
+    command: ["python", "manage.py", "worker", "qa"]
+    stop_grace_period: 110s
+  bge:
+    init: true
+    build:
+      context: .
+      target: bge
+    image: shuban-local:bge
+    restart: unless-stopped
+    environment:
+      <<: *inference
+      SHUBAN_SECRET: bge-internal-no-web-session
+      OMP_NUM_THREADS: ${OMP_NUM_THREADS:-3}
+      TOKENIZERS_PARALLELISM: "false"
+      HF_HUB_OFFLINE: "1"
+    volumes: ["./models:/srv/models:ro"]
+    networks: [inference]
+  proxy:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      web: {condition: service_healthy, restart: true}
+    ports: ["${SHUBAN_BIND:-127.0.0.1:8443}:443"]
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./reader/web/static:/srv/frontend:ro
+      - static:/srv/admin:ro
+      - ${SHUBAN_CERT_DIR:?set SHUBAN_CERT_DIR}:/etc/nginx/certs:ro
+volumes:
+  private:
+  database:
+  static:
+networks:
+  inference:
+    internal: true

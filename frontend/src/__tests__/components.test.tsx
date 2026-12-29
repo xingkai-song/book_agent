@@ -1,10 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConversationTurnCard } from "../features/conversation/ConversationTurnCard";
 import { IndexStatus } from "../shared/components/IndexStatus";
 import { SettingsDialog } from "../features/settings/SettingsDialog";
-import type { AnswerTurn, BookStatus, PublicSettings } from "../shared/types/reader";
+import type { AnswerTurn, BookStatus } from "../shared/types/reader";
 
 afterEach(() => {
   cleanup();
@@ -104,108 +103,57 @@ describe("ConversationTurnCard", () => {
 });
 
 describe("SettingsDialog", () => {
-  it("clears unsaved API key and hides OpenAI-only fields when switching providers", async () => {
-    const settings: PublicSettings = {
-      provider: "openai",
-      base_url: "https://api.example.com/v1",
-      model: "legacy-model",
-      has_api_key: true,
-      profiles: {
-        openai: {
-          provider: "openai",
-          base_url: "https://api.example.com/v1",
-          model: "legacy-model",
-          has_api_key: true,
-        },
-        codex: {
-          provider: "codex",
-          base_url: "",
-          model: "codex-default",
-          has_api_key: false,
-        },
-        antigravity: {
-          provider: "antigravity",
-          base_url: "",
-          model: "",
-          has_api_key: false,
-        },
-      },
+  const profile = { id: 4, version: "version-4", model: "vendor/chat", base_url: "https://one.example/v1", suffix: "1234" };
+  function setup(models = [{ id: 1, name: "chat", provider_name: "A" }], profiles = [profile]) {
+    const settings = {
+      models, profiles, choice: null, label: "", updateProfile: vi.fn(),
+      visible: true, show: vi.fn(), open: vi.fn(), save: vi.fn(), usable: false,
     };
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    render(<SettingsDialog settings={settings} account={{ id: 1, username: "reader" }}
+      logout={vi.fn()} error="" />);
+    return settings;
+  }
+  const change = (label: string | RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-    const savedSettings: PublicSettings = {
-      ...settings,
-      provider: "codex",
-      base_url: "",
-      model: "codex-next",
-      has_api_key: false,
-    };
+  it("keeps unsaved personal keys out of platform mode", () => {
+    const settings = setup();
+    change("费用来源", "personal");
+    change(/个人 API Key/, "unsubmitted");
+    change("费用来源", "platform");
+    expect(screen.queryByLabelText("Base URL")).toBeNull();
+    fireEvent.click(screen.getByText("应用设置"));
+    expect(settings.save).toHaveBeenCalledWith({ model_id: 1, source: "platform" });
+    change("费用来源", "personal");
+    expect((screen.getByLabelText(/个人 API Key/) as HTMLInputElement).value).toBe("");
+  });
 
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      const url = String(input);
-      if (url === "/api/settings/test") {
-        return new Response(JSON.stringify({ ok: true }), { status: 200 });
-      }
-      if (url === "/api/settings") {
-        return new Response(JSON.stringify(savedSettings), { status: 200 });
-      }
-      return new Response(JSON.stringify({ error: "unexpected" }), { status: 500 });
+  it("allows saving BYOK without any platform models, persisting only a version reference", async () => {
+    const settings = setup([], []);
+    const send = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(profile));
+    change("Base URL", profile.base_url + "/");
+    change("模型 ID", profile.model);
+    change(/个人 API Key/, "private-key-1234");
+    fireEvent.click(screen.getByText("保存并应用"));
+    await waitFor(() => expect(settings.save).toHaveBeenCalledWith({ source: "personal", profile_version: profile.version }));
+    expect(send.mock.calls[0][0]).toBe("/api/me/keys");
+    expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toEqual({
+      api_key: "private-key-1234", base_url: profile.base_url, model: profile.model,
     });
+  });
 
-    const dialogRef = createRef<HTMLDialogElement>();
-    const onSaved = vi.fn();
-
-    // jsdom lacks native HTMLDialogElement.showModal / close.
-    const showModal = vi.fn(function (this: HTMLDialogElement) {
-      this.open = true;
-    });
-    const close = vi.fn(function (this: HTMLDialogElement) {
-      this.open = false;
-      this.dispatchEvent(new Event("close"));
-    });
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-      configurable: true,
-      value: showModal,
-    });
-    Object.defineProperty(HTMLDialogElement.prototype, "close", {
-      configurable: true,
-      value: close,
-    });
-
-    render(
-      <SettingsDialog
-        openRequest={{ id: 1, settings }}
-        dialogRef={dialogRef}
-        onSaved={onSaved}
-      />,
-    );
-
-    const apiKeyInput = document.getElementById("api-key") as HTMLInputElement;
-    const baseUrlInput = document.getElementById("base-url") as HTMLInputElement;
-    const modelInput = document.getElementById("model-name") as HTMLInputElement;
-    const providerSelect = document.getElementById("ai-provider") as HTMLSelectElement;
-
-    fireEvent.change(apiKeyInput, { target: { value: "secret-temp" } });
-    fireEvent.change(providerSelect, { target: { value: "codex" } });
-
-    expect(apiKeyInput.value).toBe("");
-    expect(apiKeyInput.disabled).toBe(true);
-    expect(baseUrlInput.disabled).toBe(true);
-    expect(modelInput.value).toBe("codex-default");
-    expect(document.getElementById("base-url-row")?.hidden).toBe(true);
-    expect(document.getElementById("api-key-row")?.hidden).toBe(true);
-
-    fireEvent.change(modelInput, { target: { value: "codex-next" } });
-    fireEvent.click(screen.getByRole("button", { name: "测试连接" }));
-    await waitFor(() => {
-      expect(document.getElementById("settings-status")?.textContent).toBe(
-        "连接成功，模型已回复。",
-      );
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "保存设置" }));
-    await waitFor(() => {
-      expect(onSaved).toHaveBeenCalledWith(savedSettings);
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+  it("retains a key for a model change, requires a new key after a URL change and clears drafts on switching", () => {
+    setup([], [profile, { ...profile, id: 5, version: "version-5" }]);
+    change("模型 ID", "new/model");
+    const save = () => screen.getByText("保存并应用") as HTMLButtonElement;
+    expect(save().disabled).toBe(false);
+    change("Base URL", "https://two.example/v1");
+    expect(save().disabled).toBe(true);
+    change(/个人 API Key/, "unsubmitted");
+    expect(save().disabled).toBe(false);
+    change("个人配置", "5");
+    expect((screen.getByLabelText(/个人 API Key/) as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Base URL") as HTMLInputElement).value).toBe(profile.base_url);
   });
 });

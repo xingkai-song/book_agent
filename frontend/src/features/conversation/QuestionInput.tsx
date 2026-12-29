@@ -21,7 +21,7 @@ export function QuestionInput({
   const submitDisabled = !ready || waiting || savingPosition;
 
   const hintText = waiting
-    ? "当前问答结束后可修改已读位置"
+    ? "回退已读位置会取消越界回答"
     : ready
       ? "基于已读原文 · 支持多轮追问"
       : book.index_state === "outdated"

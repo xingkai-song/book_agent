@@ -15,6 +15,7 @@ export const emptySession: Session = {
 };
 
 type Action = { bookId: string } & (
+  | { type: "hydrate"; value: Session }
   | { type: "draft"; value: string }
   | { type: "start"; id: string; original: string }
   | { type: "answer"; turn: AnswerTurn }
@@ -26,6 +27,8 @@ type Action = { bookId: string } & (
 function update(session: Session, action: Action): Session {
   const { pending, conversation } = session;
   switch (action.type) {
+    case "hydrate":
+      return { ...action.value, draft: session.draft || action.value.draft };
     case "draft":
       return pending ? session : { ...session, draft: action.value };
     case "start":

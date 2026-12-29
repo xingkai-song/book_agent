@@ -1,14 +1,9 @@
-import { parseAnswer } from "./answer";
-import type {
-  AskResponse,
-  BookContents,
-  BookStatus,
-  ChapterBody,
-  ConversationTurn,
-  PublicSettings,
-  ReadingPosition,
-  SettingsInput,
-} from "../types/reader";
+import type { BookContents, BookStatus, ChapterBody, ReadingPosition, Task } from "../types/reader";
+
+let account: number | null = null;
+export function setAccount(id: number | null) { account = id; }
+
+export class ResourceMissing extends Error {}
 
 export class ProgressChangedError extends Error {
   readonly book: BookStatus;
@@ -21,12 +16,23 @@ export class ProgressChangedError extends Error {
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, options);
+  const headers = new Headers(options.headers);
+  const owner = account;
+  if (owner != null) headers.set("X-Reader", String(owner));
+  const csrf = document.cookie.match(/(?:^|; *)csrftoken=([^;]+)/)?.[1];
+  if (csrf && options.method) headers.set("X-CSRFToken", csrf);
+  const response = await fetch(path, { ...options, headers, credentials: "same-origin" });
+  if (owner !== account) throw new Error("账号已切换。");
+  if (response.status === 401 && owner !== null) window.dispatchEvent(new Event("session-ended"));
+  if (!response.ok && !response.headers.get("content-type")?.includes("json")) {
+    throw new Error(response.status === 429 ? "操作过于频繁，请稍后重试。" : "请求失败，请稍后重试。");
+  }
   const data = (await response.json()) as T & {
     error?: string;
     code?: string;
     book?: BookStatus;
   };
+  if (response.status === 404) throw new ResourceMissing("资源已移除或无权访问。");
   if (response.status === 409 && data.code === "progress_changed" && data.book) {
     throw new ProgressChangedError(data.error || "已读位置已变化。", data.book);
   }
@@ -36,9 +42,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   return data;
 }
 
-function post<T>(path: string, data: object): Promise<T> {
+export function post<T>(path: string, data: object, method = "POST"): Promise<T> {
   return api<T>(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
@@ -76,33 +82,20 @@ export function fetchChapter(bookId: string, chapterNumber: number): Promise<Cha
   return api<ChapterBody>(`${bookPath(bookId)}/chapters/${chapterNumber}`);
 }
 
-export function markBookProgress(bookId: string, position: ReadingPosition): Promise<BookStatus> {
-  return post<BookStatus>(`${bookPath(bookId)}/progress`, position);
+export function markBookProgress(bookId: string, position: ReadingPosition, revision: number): Promise<BookStatus> {
+  return post<BookStatus>(`${bookPath(bookId)}/progress`, { ...position, progress_revision: revision }, "PUT");
 }
 
 export function retryBookIndex(bookId: string): Promise<BookStatus> {
   return post<BookStatus>(`${bookPath(bookId)}/retry`, {});
 }
 
-export async function askBook(
-  bookId: string,
-  payload: {
-    question: string;
-    history: ConversationTurn[];
-    boundary: ReadingPosition;
-  },
-): Promise<AskResponse> {
-  return parseAnswer(await post<unknown>(`${bookPath(bookId)}/ask`, payload), payload.boundary);
-}
-
-export function fetchSettings(): Promise<PublicSettings> {
-  return api<PublicSettings>("/api/settings");
-}
-
-export function saveSettings(input: SettingsInput): Promise<PublicSettings> {
-  return post<PublicSettings>("/api/settings", input);
-}
-
-export function testSettings(input: SettingsInput): Promise<{ ok: boolean }> {
-  return post<{ ok: boolean }>("/api/settings/test", input);
+export async function askBook(bookId: string, body: object): Promise<Task> {
+  const send = () => post<Task>(bookPath(bookId) + "/questions", body);
+  try { return await send(); }
+  catch (e) {
+    // 首次响应可能已丢失，只用相同请求编号重试一次。
+    if (e instanceof TypeError) return send();
+    throw e;
+  }
 }

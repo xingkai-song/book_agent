@@ -9,6 +9,7 @@ interface ShelfViewProps {
   uploadFeedback: FeedbackMessage;
   onUpload: (file: File | undefined) => Promise<void>;
   onOpenBook: (bookId: string) => void;
+  onRemove: (id: string) => void;
   onRetryIndex: (bookId: string) => void;
 }
 
@@ -19,7 +20,7 @@ export function ShelfView({
   uploadFeedback,
   onUpload,
   onOpenBook,
-  onRetryIndex,
+  onRemove, onRetryIndex,
 }: ShelfViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -92,7 +93,7 @@ export function ShelfView({
       </section>
       <div id="book-grid" className="book-grid">
         {books.map((book) => (
-          <BookCard key={book.id} book={book} onOpen={onOpenBook} onRetry={onRetryIndex} />
+          <BookCard key={book.id} book={book} onOpen={onOpenBook} onRemove={onRemove} onRetry={onRetryIndex} />
         ))}
       </div>
       <input
