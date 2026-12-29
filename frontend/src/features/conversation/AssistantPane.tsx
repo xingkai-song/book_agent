@@ -65,10 +65,14 @@ export function AssistantPane({
         </select>}
       </div>
       <div ref={panel} onScroll={rememberScroll} id="ask-result" className="ask-result" aria-live="polite">
+        {chat.before && <button className="button quiet" type="button" onClick={chat.loadOlder}
+          disabled={chat.paging}>{chat.paging ? "正在加载…" : "加载更早的对话"}</button>}
+        {chat.pageError && <p className="ask-bubble ask-note ask-error">{chat.pageError}</p>}
         {turns.map((turn) => (
           <ConversationTurnCard
             key={turn.id}
             turn={turn}
+            applyStatus={chat.applyStatus}
             reveal={turn.id === revealTurnId}
             onJumpTo={onJumpTo}
           />

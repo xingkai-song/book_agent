@@ -7,7 +7,6 @@ export default defineConfig({
   plugins: [react()],
   base: "/",
   build: {
-    outDir: "../reader/web/static",
     emptyOutDir: true,
     assetsDir: "",
     cssCodeSplit: false,

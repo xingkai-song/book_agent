@@ -1,11 +1,15 @@
-import { Fragment, memo } from "react";
-import type { AnswerTurn, Evidence, PassageLocation, TracePassage } from "../../shared/types/reader";
+import { Fragment, memo, useState } from "react";
+import type { AnswerTurn, BookStatus, Task, Evidence, PassageLocation, TracePassage } from "../../shared/types/reader";
+import { api } from "../../shared/api/client";
+import { parseAnswer } from "../../shared/api/answer";
+import { errorMessage } from "../../shared/feedback";
 import { SEARCH_ROUTES } from "../../shared/types/reader";
 import { formatToolCallSummary, parseAnswerSegments } from "./citations";
 
 interface ConversationTurnCardProps {
   turn: AnswerTurn;
   reveal: boolean;
+  applyStatus?: (book: BookStatus) => void;
   onJumpTo: (passage: PassageLocation) => void;
 }
 
@@ -49,11 +53,31 @@ function TraceBlock({
 export const ConversationTurnCard = memo(function ConversationTurnCard({
   turn,
   reveal,
+  applyStatus,
   onJumpTo,
 }: ConversationTurnCardProps) {
   const answerSegments = parseAnswerSegments(turn.answer, turn.evidence);
   const byNumber = new Map(turn.evidence.map((item) => [item.number, item]));
-  const hasSources = turn.evidence.length > 0 || turn.retrieval.calls.length > 0;
+  const [trace, setTrace] = useState(turn.retrieval);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const hasSources = turn.evidence.length > 0 || !!trace?.calls.length;
+
+  async function loadTrace() {
+    if (trace || loading) return;
+    setLoading(true);
+    setError("");
+    try {
+      const row = await api<Task & { book: BookStatus }>("/api/questions/" + turn.id);
+      applyStatus?.(row.book);
+      if (row.id !== turn.id || row.state !== "completed") throw new Error("这轮回答已不可见。");
+      setTrace(parseAnswer(row.result, turn.boundary).retrieval);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <section className="ask-turn">
@@ -97,9 +121,11 @@ export const ConversationTurnCard = memo(function ConversationTurnCard({
               ))}
             </details>
           )}
-          <details className="trace-details">
-            <summary>检索详情 · 工具调用 {turn.retrieval.calls.length} 次</summary>
-            {turn.retrieval.calls.map((call, callIndex) => {
+          <details className="trace-details" onToggle={e => { if (e.currentTarget.open) void loadTrace(); }}>
+            <summary>检索详情{trace && ` · 工具调用 ${trace.calls.length} 次`}</summary>
+            {loading && <p>正在加载检索详情…</p>}
+            {error && <p>{error} <button className="button quiet" onClick={loadTrace}>重试</button></p>}
+            {trace?.calls.map((call, callIndex) => {
               const selected = call.evidence
                 .map((number) => byNumber.get(number))
                 .filter((item): item is Evidence => item !== undefined);

@@ -21,10 +21,10 @@ from django.contrib.auth.models import User
 from django.db import connections
 from django.test import LiveServerTestCase, override_settings
 
-from shuban.answering import answer_once
-from shuban.indexing import index_once
-from shuban.models import Model, Provider, Usage
-from shuban.providers import seal
+from backend.workers.qa import answer_once
+from backend.workers.indexing import index_once
+from backend.models import Model, Provider, Usage
+from backend.providers.services import seal
 from tests.fixtures import FakeRetrievalRuntime, sample_book
 
 
@@ -43,14 +43,14 @@ class BrowserE2ETest(LiveServerTestCase):
         self.stop = Event()
         self.pause = Event()
         self.runtime = FakeRetrievalRuntime()
-        self.enterContext(patch("shuban.indexing.parse_timeout", nullcontext))
-        self.enterContext(patch("shuban.answering.request_model", self.reply))
-        self.enterContext(patch("shuban.providers.request_model", self.reply))
+        self.enterContext(patch("backend.application.indexing.parse_timeout", nullcontext))
+        self.enterContext(patch("backend.application.model_calls.request_model", self.reply))
+        self.enterContext(patch("backend.providers.services.request_model", self.reply))
         worker = Thread(target=self.work_loop, daemon=True)
         worker.start()
         self.addCleanup(worker.join, 5)
         self.addCleanup(self.stop.set)
-        self.session = "shuban-" + uuid4().hex[:10]
+        self.session = "backend-" + uuid4().hex[:10]
         self.addCleanup(self.pw, "close")
         self.epub = self.work / "ice.epub"
         self.epub.write_bytes(sample_book("冰与火之歌", with_cover=True))
@@ -124,6 +124,8 @@ class BrowserE2ETest(LiveServerTestCase):
           await page.reload(); await read();
           await page.locator('.ask-turn').nth(1).waitFor();
           const count = await page.locator('.ask-turn').count();
+          await page.locator('.trace-details > summary').first().click();
+          await page.locator('.trace-search').first().waitFor();
           await page.locator('#ask-reset').click();
           await page.locator('.ask-turn').first().waitFor({state:'hidden'});
           await page.locator('.history-select').selectOption({index:1});

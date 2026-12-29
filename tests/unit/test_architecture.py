@@ -1,102 +1,94 @@
-# 静态架构守卫：校验模块化单体边界、显式 __all__ 导出、无跨包私有导入以及单向分层 DAG。
+"""引擎可单独导入，各层只依赖下层的公开接口。"""
 import ast
+from importlib.util import resolve_name
 from pathlib import Path
 import unittest
 
 
-PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
-READER_ROOT: Path = PROJECT_ROOT / "reader"
+ROOT = Path(__file__).resolve().parents[2]
+ENGINE = ROOT / "backend" / "engine"
+ALLOWED = {
+    "domain": set(),
+    "ports": {"domain"},
+    "parsers": set(),
+    "retrieval": {"domain", "ports"},
+    "tools": {"domain", "ports", "retrieval"},
+    "strategies": {"domain", "ports", "tools"},
+    "validation": {"domain", "ports", "strategies", "tools"},
+}
 
-ALLOWED_DEPS: dict[str, set[str]] = {
-    "library": set(),
-    "llm": set(),
-    "retrieval": {"library"},
-    "tools": {"library", "retrieval", "llm"},
-    "strategies": {"library", "retrieval", "llm", "tools"},
-    "application": {"library", "llm", "strategies", "tools"},
-    "web": {"library", "retrieval", "llm", "strategies", "application"},
-    "server": {"library", "retrieval", "llm", "strategies", "web"},
+MODULES = {
+    "infrastructure": {"engine"},
+    "accounts": set(),
+    "billing": set(),
+    "providers": {"accounts", "billing", "engine", "infrastructure"},
+    "library": {"accounts", "engine", "infrastructure"},
+    "conversation": {"library", "engine", "infrastructure", "providers"},
+    "application": {"accounts", "library", "conversation", "providers", "billing", "infrastructure", "engine"},
+    "workers": {"application", "engine", "library", "infrastructure"},
 }
 
 
-def _module_parts(path: Path) -> list[str]:
-    rel: Path = path.relative_to(PROJECT_ROOT).with_suffix("")
-    parts: list[str] = list(rel.parts)
-    if parts[-1] == "__init__":
-        parts = parts[:-1]
-    return parts
+def imports(path: Path):
+    package = ".".join(path.parent.relative_to(ROOT).parts)
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.Import):
+            yield from (alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            name = resolve_name("." * node.level + (node.module or ""), package)
+            if name in {"backend", "backend.engine"} or any(a.name == "views" for a in node.names):
+                yield from (f"{name}.{alias.name}" for alias in node.names)
+            else:
+                yield name
 
 
 class ArchitectureGuardTest(unittest.TestCase):
-    def test_legacy_flat_files_are_removed(self) -> None:
-        self.assertFalse((PROJECT_ROOT / "agent.py").exists(), "根目录 agent.py 应已被移除")
-        legacy_reader_files: list[str] = [
-            "answers.py", "answering.py", "epub.py", "index.py",
-            "retrieval.py", "store.py", "tools.py",
-        ]
-        for filename in legacy_reader_files:
-            self.assertFalse((READER_ROOT / filename).exists(), f"旧平铺文件 reader/{filename} 应已被移除")
-        self.assertFalse((READER_ROOT / "static").exists(), "旧静态目录 reader/static 应已迁移至 reader/web/static")
-        for legacy_strategy in ("fixed.py", "tools.py"):
-            self.assertFalse((READER_ROOT / "strategies" / legacy_strategy).exists(), f"旧策略 reader/strategies/{legacy_strategy} 应已被移除")
+    def test_only_one_backend(self):
+        for old in ("reader", "shuban"):
+            self.assertFalse(list((ROOT / old).rglob("*.py")))
+        for old in ("web/_http.py", "server.py", "epub/_store.py", "llm/_settings.py",
+                    "application/_reading.py", "retrieval/_indexer.py"):
+            self.assertFalse((ENGINE / old).exists(), old)
 
-    def test_every_subpackage_defines_explicit_public_exports(self) -> None:
-        for pkg in ("library", "retrieval", "llm", "tools", "strategies", "application", "web"):
-            init_file: Path = READER_ROOT / pkg / "__init__.py"
-            self.assertTrue(init_file.is_file(), f"缺少 reader/{pkg}/__init__.py")
-            tree: ast.Module = ast.parse(init_file.read_text(encoding="utf-8"))
-            has_all: bool = any(
-                isinstance(node, ast.Assign)
-                and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets)
-                for node in tree.body
-            )
-            self.assertTrue(has_all, f"reader/{pkg}/__init__.py 必须定义 __all__")
+    def test_every_layer_has_public_exports(self):
+        for layer in ALLOWED:
+            path = ENGINE / layer / "__init__.py"
+            tree = ast.parse(path.read_text())
+            self.assertTrue(any(isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets
+            ) for node in tree.body), path)
 
-    def test_strict_layering_and_no_cross_module_private_imports(self) -> None:
-        for file_path in sorted(READER_ROOT.rglob("*.py")):
-            parts: list[str] = _module_parts(file_path)
-            if len(parts) < 2 or parts[0] != "reader":
+    def test_engine_is_independent_of_web_and_database(self):
+        for path in ENGINE.rglob("*.py"):
+            for name in imports(path):
+                if not name.startswith("backend.engine."):
+                    self.assertNotIn(name.split(".")[0], {"backend", "django", "psycopg", "sqlite3",
+                                                          "reader", "shuban", "agent", "requests", "httpx",
+                                                          "FlagEmbedding", "torch"}, (path, name))
+
+    def test_layer_dependencies_use_public_interfaces(self):
+        for path in ENGINE.rglob("*.py"):
+            if path.parent == ENGINE:
+                self.assertEqual(path.name, "__init__.py")
                 continue
-            current_layer: str = parts[1]
-            self.assertIn(current_layer, ALLOWED_DEPS, f"未在分层表登记的模块: {file_path}")
-            allowed: set[str] = ALLOWED_DEPS[current_layer]
-            tree: ast.Module = ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
+            source = path.relative_to(ENGINE).parts[0]
+            self.assertIn(source, ALLOWED)
+            for name in imports(path):
+                if not name.startswith("backend.engine."):
+                    continue
+                target, dot, _ = name.removeprefix("backend.engine.").partition(".")
+                if target != source:
+                    self.assertIn(target, ALLOWED[source], (path, name))
+                    self.assertFalse(dot, (path, name))
 
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Import):
-                    for alias in node.names:
-                        if alias.name == "agent" or alias.name.startswith("agent."):
-                            self.fail(f"{file_path} 禁止导入已移除的 agent 模块")
-                        if alias.name.startswith("reader."):
-                            target_parts: list[str] = alias.name.split(".")
-                            target_layer: str = target_parts[1]
-                            if target_layer != current_layer:
-                                self.assertIn(target_layer, allowed, f"{file_path} 违规越层导入 {alias.name}")
-                                self.assertEqual(
-                                    len(target_parts), 2,
-                                    f"{file_path} 禁止跨模块导入内部子模块 {alias.name}",
-                                )
-                elif isinstance(node, ast.ImportFrom):
-                    if node.module == "agent" or (node.module or "").startswith("agent."):
-                        self.fail(f"{file_path} 禁止导入已移除的 agent 模块")
-                    if node.level == 0 and node.module and node.module.startswith("reader."):
-                        target_parts = node.module.split(".")
-                        target_layer = target_parts[1]
-                        if target_layer != current_layer:
-                            self.assertIn(target_layer, allowed, f"{file_path} 违规越层导入 {node.module}")
-                            self.assertEqual(
-                                len(target_parts), 2,
-                                f"{file_path} 禁止跨模块直接导入内部文件 {node.module}",
-                            )
-                    elif node.level >= 2:
-                        # 如从 reader/tools/_x.py 用 ..library 导入
-                        parent_depth: int = len(parts) - node.level
-                        if parent_depth == 1 and node.module:
-                            target_parts = node.module.split(".")
-                            target_layer = target_parts[0]
-                            if target_layer != current_layer:
-                                self.assertIn(target_layer, allowed, f"{file_path} 违规相对越层导入 ..{node.module}")
-                                self.assertEqual(
-                                    len(target_parts), 1,
-                                    f"{file_path} 禁止跨模块相对导入内部文件 ..{node.module}",
-                                )
+    def test_business_dependencies_are_one_way(self):
+        for source, allowed in MODULES.items():
+            for path in (ROOT / "backend" / source).rglob("*.py"):
+                if path.name == "views.py":
+                    continue
+                for name in imports(path):
+                    self.assertFalse(name.startswith(("django.http", "django.views")), (path, name))
+                    if name.startswith("backend."):
+                        target = name.split(".")[1]
+                        self.assertIn(target, allowed | {source, "errors"}, (path, name))
+                        self.assertNotIn("views", name.split("."), (path, name))

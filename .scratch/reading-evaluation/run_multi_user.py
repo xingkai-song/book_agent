@@ -7,20 +7,24 @@ from time import perf_counter
 from unittest.mock import patch
 from uuid import uuid4
 
-from run_eval import DATASET_PATH, check_boundary_violation, compute_stage1_metrics, percentile
+from pathlib import Path
+import sys
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "shuban.settings")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from metrics import DATASET_PATH, check_boundary_violation, compute_stage1_metrics, percentile
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.config.settings")
 import django
 django.setup()
 
 from django.contrib.auth.models import User
 from django.test import Client
-from reader.library import Position
-from shuban.answering import answer_once
-from shuban.inference import RemoteRuntime
-from shuban.models import Entry, IndexJob, Limits, Model, Provider, Turn
-from shuban.providers import seal
-from shuban.read_store import ReadStore
+from backend.engine.domain import Position
+from backend.workers.qa import answer_once
+from backend.infrastructure.inference.client import RemoteRuntime
+from backend.models import Entry, IndexJob, Limits, Model, Provider, Turn
+from backend.providers.services import seal
+from backend.library.read_store import ReadStore
 from tests.fixtures import FakeRetrievalRuntime
 
 
@@ -67,7 +71,7 @@ def main():
             assert r.status_code == 202, r.content
             conversation = r.json()["conversation_id"]
             calls.clear()
-            with patch("shuban.answering.request_model", side_effect=generate):
+            with patch("backend.application.model_calls.request_model", side_effect=generate):
                 assert answer_once(runtime)
             row = client.get("/api/questions/"+r.json()["id"]).json()
             times.append((perf_counter()-start)*1000)

@@ -1,0 +1,82 @@
+# 策略模块对外契约：Answerer 接口、多轮历史类型与防剧透过滤、标准问答结果及共用边界校验。
+from collections.abc import Sequence
+from dataclasses import asdict
+from typing import Protocol, TypedDict, cast
+
+from backend.engine.domain import Position
+from backend.engine.tools import Evidence, RetrievalTrace, ToolSession
+
+
+MAX_HISTORY_TURNS: int = 6
+
+
+class ReadingBoundary(TypedDict):
+    """本次问答锁定使用的已读位置快照，随答案返回给前端核对防剧透边界。"""
+
+    chapter: int  # 章节编号（0-based）
+    offset: int  # 章内字符边界偏移（0-based Unicode 偏移）
+
+
+class ConversationTurn(TypedDict):
+    """多轮伴读追问中保存的单轮问答记录（不含完整原文，仅保留问题、回答与提问时的已读边界）。"""
+
+    question: str  # 读者该轮提出的问题
+    answer: str  # 模型该轮生成的回答
+    boundary: ReadingBoundary  # 该轮回答所依赖的已读边界
+
+
+class Answerer(Protocol):
+    """伴读策略只接收应用层锁定的已读位置和安全历史，返回统一的问答结果。"""
+
+    def ask(
+        self,
+        book_id: str,
+        question: str,
+        history: Sequence[ConversationTurn] = (),
+        *, boundary: Position,
+    ) -> "ReadingResult": ...
+
+
+class ReadingResult(TypedDict):
+    """伴读问答成功时返回给浏览器前端的标准 JSON 响应结构。"""
+
+    answer: str  # 模型生成的自然语言答案（含 [1] 样式引用标记；无任何证据时返回统一提示语）
+    evidence: list[Evidence]  # 本次问答收集并去重编号的全部「问答证据」（含坐标与原文）
+    retrieval: RetrievalTrace  # 本次问答的工具调用过程与「检索详情」
+    missing_evidence: bool  # 是否未能取得任何已读证据（True 时表示当前已读范围不足）
+    boundary: ReadingBoundary  # 本轮问答开始时锁定的已读边界坐标
+
+
+def filter_safe_history(
+    history: Sequence[ConversationTurn],
+    boundary: Position,
+    *,
+    limit: int = MAX_HISTORY_TURNS,
+) -> list[ConversationTurn]:
+    # 沿对话顺序保留未越过当前已读边界的轮次；一旦某轮越界即在安全边界处截断，并只取最近 limit 轮。
+    if limit <= 0:
+        return []
+    safe: list[ConversationTurn] = []
+    for turn in history:
+        turn_boundary: ReadingBoundary = turn["boundary"]
+        if Position(turn_boundary["chapter"], turn_boundary["offset"]) > boundary:
+            break
+        safe.append(turn)
+    return safe[-limit:]
+
+
+def finalize_result(
+    answer: str,
+    session: ToolSession,
+    model_requests: int,
+    boundary: Position,
+) -> ReadingResult:
+    # 把 [n] 对应的原文、阅读边界和检索详情组装给前端。无证据时返回统一提示。
+    evidence: list[Evidence] = list(session.evidence.values())
+    return {
+        "answer": answer if evidence else "当前已读范围内未找到依据",
+        "evidence": evidence,
+        "retrieval": session.trace(model_requests),
+        "missing_evidence": not evidence,
+        "boundary": cast(ReadingBoundary, asdict(boundary)),
+    }

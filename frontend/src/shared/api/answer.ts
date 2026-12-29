@@ -1,5 +1,5 @@
 import { SEARCH_ROUTES } from "../types/reader";
-import type { AskResponse, ReadingPosition, ToolRecord, TracePassage } from "../types/reader";
+import type { AnswerSummary, AnswerTurn, AskResponse, Task, ReadingPosition, ToolRecord, TracePassage } from "../types/reader";
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -27,8 +27,8 @@ function validCall(call: unknown, limit: ReadingPosition, count: number): call i
   });
 }
 
-function validAnswer(data: unknown, limit: ReadingPosition): data is AskResponse {
-  if (!record(data) || typeof data.answer !== "string" || !data.answer.trim() ||
+function validSummary(data: unknown, limit: ReadingPosition): data is AnswerSummary {
+  if (!limit || !integer(limit.chapter) || !integer(limit.offset) || !record(data) || typeof data.answer !== "string" || !data.answer.trim() ||
       !record(data.boundary) || data.boundary.chapter !== limit.chapter || data.boundary.offset !== limit.offset ||
       !Array.isArray(data.evidence) || data.missing_evidence !== (data.evidence.length === 0)) return false;
   const evidence = data.evidence;
@@ -36,11 +36,16 @@ function validAnswer(data: unknown, limit: ReadingPosition): data is AskResponse
       typeof item.text === "string" && Array.isArray(item.sources) && item.sources.length > 0 &&
       item.sources.every(source => source === "recent" || source === "retrieved") &&
       passage(item, limit) && Array.from(item.text).length === item.end - item.start)) return false;
+  return true;
+}
+
+function validAnswer(data: unknown, limit: ReadingPosition): data is AskResponse {
+  if (!validSummary(data, limit) || !("retrieval" in data)) return false;
   const trace = data.retrieval;
   if (!record(trace) || !Array.isArray(trace.calls) || trace.call_count !== trace.calls.length ||
       !integer(trace.model_requests) || !record(trace.budgets) ||
       !Object.values(trace.budgets).every(b => record(b) && integer(b.used) && integer(b.limit)) ||
-      !trace.calls.every(call => validCall(call, limit, evidence.length))) return false;
+      !trace.calls.every(call => validCall(call, limit, data.evidence.length))) return false;
   return true;
 }
 
@@ -48,4 +53,11 @@ function validAnswer(data: unknown, limit: ReadingPosition): data is AskResponse
 export function parseAnswer(data: unknown, limit: ReadingPosition): AskResponse {
   if (!validAnswer(data, limit)) throw new Error("回答格式或已读范围无效，请重试。");
   return data;
+}
+
+export function parseTurn(row: Task): AnswerTurn {
+  const data = row.result;
+  if (!validSummary(data, row.boundary)) throw new Error("回答格式或已读范围无效，请重试。");
+  const retrieval = "retrieval" in data ? parseAnswer(data, row.boundary).retrieval : null;
+  return { ...data, retrieval, question: row.question, id: row.id };
 }

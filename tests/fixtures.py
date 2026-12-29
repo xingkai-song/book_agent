@@ -11,7 +11,7 @@ from zipfile import ZipFile
 import numpy as np
 import numpy.typing as npt
 
-from reader.llm import ModelMessage, ModelPayload, ToolCall
+from backend.engine.ports import ModelMessage, ModelPayload, ToolCall
 
 
 ServerT = TypeVar("ServerT", bound=ThreadingHTTPServer)
@@ -82,10 +82,6 @@ def call_tool(call_id: str, name: str, arguments: dict[str, object]) -> ToolCall
         "id": call_id, "type": "function",
         "function": {"name": name, "arguments": json.dumps(arguments, ensure_ascii=False)},
     }
-
-
-def tool_turn(*calls: ToolCall) -> ModelMessage:
-    return {"role": "assistant", "content": None, "tool_calls": list(calls), "reasoning_content": "mock reasoning"}
 
 
 @contextmanager

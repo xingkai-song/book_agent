@@ -83,7 +83,7 @@ describe("filterConversationForProgress", () => {
     });
     expect(partial.turns).toHaveLength(1);
     expect(partial.turns[0].id).toBe("t1");
-    expect(partial.turns[0].retrieval.calls[0].details.vector).toHaveLength(1);
+    expect(partial.turns[0].retrieval?.calls[0].details.vector).toHaveLength(1);
     expect(partial.notice).toEqual({ note: "已读位置已回退，超出当前进度的对话已清除。" });
 
     const total = filterConversationForProgress(conv, {

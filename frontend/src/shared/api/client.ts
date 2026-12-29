@@ -4,6 +4,11 @@ let account: number | null = null;
 export function setAccount(id: number | null) { account = id; }
 
 export class ResourceMissing extends Error {}
+class TemporaryFailure extends Error {}
+
+export function isTransient(error: unknown): boolean {
+  return error instanceof TypeError || error instanceof SyntaxError || error instanceof TemporaryFailure;
+}
 
 export class ProgressChangedError extends Error {
   readonly book: BookStatus;
@@ -25,6 +30,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (owner !== account) throw new Error("账号已切换。");
   if (response.status === 401 && owner !== null) window.dispatchEvent(new Event("session-ended"));
   if (!response.ok && !response.headers.get("content-type")?.includes("json")) {
+    if (response.status >= 500) throw new TemporaryFailure("服务暂时不可用，请稍后重试。");
     throw new Error(response.status === 429 ? "操作过于频繁，请稍后重试。" : "请求失败，请稍后重试。");
   }
   const data = (await response.json()) as T & {
@@ -32,6 +38,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     code?: string;
     book?: BookStatus;
   };
+  if (response.status >= 500) throw new TemporaryFailure(data.error || "服务暂时不可用，请稍后重试。");
   if (response.status === 404) throw new ResourceMissing("资源已移除或无权访问。");
   if (response.status === 409 && data.code === "progress_changed" && data.book) {
     throw new ProgressChangedError(data.error || "已读位置已变化。", data.book);
@@ -91,11 +98,12 @@ export function retryBookIndex(bookId: string): Promise<BookStatus> {
 }
 
 export async function askBook(bookId: string, body: object): Promise<Task> {
+  const owner = account;
   const send = () => post<Task>(bookPath(bookId) + "/questions", body);
   try { return await send(); }
   catch (e) {
     // 首次响应可能已丢失，只用相同请求编号重试一次。
-    if (e instanceof TypeError) return send();
+    if (isTransient(e) && owner === account) return send();
     throw e;
   }
 }

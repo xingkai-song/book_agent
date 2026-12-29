@@ -2,7 +2,7 @@ import type { AnswerTurn, BookConversation, PendingQuestion } from "../../shared
 
 export interface Session {
   conversation: BookConversation;
-  pending: (PendingQuestion & { id: string; original: string }) | null;
+  pending: (PendingQuestion & { id: string; original: string; submitting?: boolean }) | null;
   draft: string;
   revealTurnId: string | null;
 }
@@ -14,8 +14,10 @@ export const emptySession: Session = {
   revealTurnId: null,
 };
 
-type Action = { bookId: string } & (
+export type Action = { bookId: string } & (
   | { type: "hydrate"; value: Session }
+  | { type: "prepend"; turns: AnswerTurn[] }
+  | { type: "accepted"; requestId: string; taskId: string }
   | { type: "draft"; value: string }
   | { type: "start"; id: string; original: string }
   | { type: "answer"; turn: AnswerTurn }
@@ -29,13 +31,18 @@ function update(session: Session, action: Action): Session {
   switch (action.type) {
     case "hydrate":
       return { ...action.value, draft: session.draft || action.value.draft };
+    case "prepend":
+      return { ...session, conversation: { ...conversation, turns: [...action.turns, ...conversation.turns] } };
+    case "accepted":
+      if (pending?.id !== action.requestId) return session;
+      return { ...session, pending: { ...pending, submitting: false, id: action.taskId } };
     case "draft":
       return pending ? session : { ...session, draft: action.value };
     case "start":
       if (pending) return session;
       return {
         conversation: { ...conversation, notice: null },
-        pending: { id: action.id, original: action.original, question: action.original.trim() },
+        pending: { id: action.id, submitting: true, original: action.original, question: action.original.trim() },
         draft: "",
         revealTurnId: null,
       };

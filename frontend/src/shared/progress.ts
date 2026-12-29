@@ -38,6 +38,7 @@ export function filterConversationForProgress(
 
   let anyDetailsChanged = false;
   const sanitizedTurns = nextTurns.map((turn) => {
+    if (!turn.retrieval) return turn;
     let callChanged = false;
     const calls = turn.retrieval.calls.map((call) => {
       let detailsChanged = false;

@@ -8,14 +8,12 @@ RUN useradd -u 10001 -m shuban && mkdir -p data/private data/admin-static && cho
 FROM deps AS bge
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-default-groups --group inference --no-install-project
 COPY manage.py ./
-COPY reader reader
-COPY shuban shuban
+COPY backend backend
 USER shuban
 CMD ["python", "manage.py", "bge", "--host", "0.0.0.0", "--device", "cpu"]
 
 FROM deps AS app
 COPY manage.py ./
-COPY reader reader
-COPY shuban shuban
+COPY backend backend
 USER shuban
-CMD ["gunicorn", "shuban.wsgi:application", "--bind=0.0.0.0:8000", "--workers=2", "--threads=4", "--timeout=120"]
+CMD ["gunicorn", "backend.config.wsgi:application", "--bind=0.0.0.0:8000", "--workers=2", "--threads=4", "--timeout=120"]

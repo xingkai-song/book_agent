@@ -106,19 +106,23 @@ export interface ConversationTurn {
   boundary: ReadingPosition;
 }
 
-export interface AskResponse {
+export interface AnswerSummary {
   answer: string;
   evidence: Evidence[];
-  retrieval: RetrievalTrace;
   missing_evidence: boolean;
   boundary: ReadingPosition;
+}
+
+export interface AskResponse extends AnswerSummary {
+  retrieval: RetrievalTrace;
 }
 
 export interface PendingQuestion {
   question: string;
 }
 
-export interface AnswerTurn extends AskResponse, PendingQuestion {
+export interface AnswerTurn extends AnswerSummary, PendingQuestion {
+  retrieval: RetrievalTrace | null;
   id: string;
 }
 
@@ -155,10 +159,10 @@ export type Choice =
 export interface Task {
   id: string;
   conversation_id: string;
-  state: "queued" | "retrieving" | "generating" | "completed" | "failed" | "cancelled" | "uncertain";
+  state: "queued" | "retrieving" | "generating" | "staged" | "completed" | "failed" | "cancelled" | "uncertain";
   error?: string;
   question: string;
-  result?: AskResponse;
+  result?: AnswerSummary | AskResponse | null;
   boundary: ReadingPosition;
   progress_revision: number;
 }

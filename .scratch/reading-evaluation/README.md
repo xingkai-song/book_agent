@@ -4,7 +4,7 @@
 
 ## 书籍范围与防剧透边界
 
-下表和冻结数据集中的块数记录了出题时的索引。v2 重建后，书 A 有 8,058 块，书 B 有 1,539 块。题目、章节号和原文字符坐标保持不变。旧版评测库首次执行建库命令时会校验原始 EPUB 的 SHA-256，重新导入过期书籍并建立索引。
+下表和冻结数据集中的块数记录了出题时的索引。v2 重建后，书 A 有 8,058 块，书 B 有 1,539 块。题目、章节号和原文字符坐标保持不变。校验脚本直接解析两本 EPUB 并核对 SHA-256。
 
 | 标识 | 书籍与版本 | EPUB 路径 | `sqlite_book_id` | 章节与已读封顶 |
 | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@
 
 - [spec.md](file:///Users/songxingkai/codespace/book_agent/.scratch/reading-evaluation/spec.md)：评测目标、L0–L3 指标口径、Schema 与相对 `base` 策略晋级门禁。
 - [dataset.json](file:///Users/songxingkai/codespace/book_agent/.scratch/reading-evaluation/dataset.json)：100 题（118 轮）冻结评测集，全部坐标由真实 `Store` 与章节字符串精确计算。
-- [validate_dataset.py](file:///Users/songxingkai/codespace/book_agent/.scratch/reading-evaluation/validate_dataset.py)：独立只读校验脚本（将 `data/library.sqlite3` 拷贝至临时目录并临时导入 `三国演义.epub`，不修改原库与业务代码）。
+- [validate_dataset.py](file:///Users/songxingkai/codespace/book_agent/.scratch/reading-evaluation/validate_dataset.py)：独立只读校验脚本（直接从 EPUB 重建章节和切块坐标，无需数据库）。
 
 运行校验命令：
 
@@ -56,4 +56,4 @@ export PGDATABASE=shuban_eval SHUBAN_LOCAL=1
 .venv/bin/python .scratch/reading-evaluation/run_multi_user.py --bge
 ```
 
-第一轮使用固定向量和重排替身验证流程。第二轮调用内网 BGE，沿用原有的取证指标和边界检查。两轮的回答生成都使用本地固定格式替身，不发送正文给外部服务，不评判自由生成的事实性或剧透。计时包含 Django 测试客户端、队列、检索、模拟生成和取回结果，不含公网传输。旧 `run_eval.py` 保留用于单机基线对照。
+第一轮使用固定向量和重排替身验证流程。第二轮调用内网 BGE，沿用原有的取证指标和边界检查。两轮的回答生成都使用本地固定格式替身，不发送正文给外部服务，不评判自由生成的事实性或剧透。计时包含 Django 测试客户端、队列、检索、模拟生成和取回结果，不含公网传输。共用指标位于 [metrics.py](metrics.py)。

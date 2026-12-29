@@ -2,9 +2,7 @@
 !pyproject.toml
 !uv.lock
 !manage.py
-!reader
-!reader/**
-!shuban
-!shuban/**
+!backend
+!backend/**
 **/__pycache__/
 **/*.pyc

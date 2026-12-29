@@ -14,16 +14,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 if os.environ.get("PGDATABASE") != "shuban_rehearsal" or os.environ.get("SHUBAN_LOCAL") != "1":
     raise SystemExit("仅在本机 shuban_rehearsal 专用库执行。")
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "shuban.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.config.settings")
 import django
 django.setup()
 from django.contrib.auth.models import User
 from django.db import connections
 from django.test import Client
 
-from shuban.answering import answer_once
-from shuban.models import Book, Entry, IndexJob, Model, Provider, Usage
-from shuban.providers import seal
+from backend.workers.qa import answer_once
+from backend.models import Book, Entry, IndexJob, Model, Provider, Usage
+from backend.providers.services import seal
 from tests.fixtures import FakeRetrievalRuntime
 
 epub = next(Path("books_example").glob("冰与火*.epub")).read_bytes()
@@ -97,7 +97,7 @@ def load(i, qa):
                     result = client.get("/api/questions/"+r.json()["id"]).json()
                     if result["state"] == "completed":
                         break
-                    assert result["state"] in ("queued", "retrieving", "generating"), result["state"]
+                    assert result["state"] in ("queued", "retrieving", "generating", "staged"), result["state"]
                     sleep(.05)
                 assert result["state"] == "completed"
                 boundary = ([10, 40][i], [500, 1200][i])
@@ -118,7 +118,7 @@ def summary(obs):
 with ThreadPoolExecutor(max_workers=4) as pool:
     paths = list(pool.map(upload, [0, 1]))
     assert paths[0] != paths[1] and Book.objects.count() == IndexJob.objects.count() == 1
-    with patch("shuban.answering.request_model", side_effect=generate):
+    with patch("backend.application.model_calls.request_model", side_effect=generate):
         threads = [Thread(target=worker) for _ in range(2)]
         for t in threads:
             t.start()

@@ -28,7 +28,17 @@ docker compose --env-file deploy/shuban.env exec web python manage.py invite
 
 访问 [本机书架](https://localhost:8443/) 使用一次性邀请码注册，邀请码七天内有效。测试不同账号时使用不同浏览器配置文件。读者在「设置 → 费用来源」选择「BYOK · 我的 API Key」，填写公网 HTTPS Base URL、模型 ID 和 API Key，点击「保存并应用」。地址应包含供应商所需的路径前缀（例如 `https://api.example.com/v1`），系统自动追加 `/chat/completions`。「保存并测试」会先保存配置，再发送固定短消息，可能产生费用。测试后点击「应用设置」启用。可保存多组个人配置，更换地址时须重新输入密钥。
 
-从旧版升级时，迁移会保留每份个人密钥的密文和原地址，解除与平台供应商的关联。旧记录没有单独的模型 ID，读者需补填并应用后才能发起新调用。旧版本排队中的个人配置不能自动改用新地址。请先备份数据库，回滚这项迁移需要恢复备份。
+从 0002 升级到 0003 时，迁移会保留每份个人密钥的密文和原地址，解除与平台供应商的关联。旧记录没有单独的模型 ID，读者需补填并应用后才能发起新调用。旧版本排队中的个人配置不能自动改用新地址。请先备份数据库，回滚这项迁移需要恢复备份。
+
+### 首次升级到 0004
+
+[0004 迁移](../backend/migrations/0004_execution_and_calls.py) 改变调用表和问答状态约束，必须在维护窗口执行。旧版 Worker 和 Web 无法与新表结构混跑。
+
+1. 先构建前端及新镜像。关闭公网入口和写入，等待在途请求结束，停止所有旧 Web、索引及问答进程和定时任务。按第 5 节备份数据库、原书和密钥，暂不重启旧进程。
+2. 运行 `docker compose --env-file deploy/shuban.env run --rm init`。旧轮次默认归入策略 `base` 版本 1，旧调用归入第 1 步。有效的已暂存回答会转移到问答轮次上，仍待重新核对可见性。
+3. 用 `docker compose --env-file deploy/shuban.env up -d --no-build web bge index qa` 启动新版服务，核对 `showmigrations shuban`、`queue_status`、历史会话、调用账单和 BGE 健康检查。确认无异常后再启动 `proxy` 开放公网入口。回滚需要恢复迁移前的快照与旧镜像，多条调用记录无法无损地还原为一条。
+
+后续更换策略时先部署支持新旧两版的 Worker，再切换提交端。更换索引或权重时为旧版保留匹配的 Worker 和推理服务，或先排空存量任务。`queue_status` 的 `incompatible` 显示当前代码无法处理的待执行数量。确认没有旧任务再移除旧版本。
 
 ## 2. 公网启用条件
 
@@ -39,7 +49,7 @@ docker compose --env-file deploy/shuban.env exec web python manage.py invite
 - 配置文件由运行账户持有，权限 0600，禁止提交或公开发给他人。生产环境可通过受控的部署密钥管理设施注入变量。务必将 `SHUBAN_KEYRING` 与数据库备份分开保存。多个 Fernet 主密钥用逗号隔开，新密钥放首位。在所有历史密文重新加密并验证可读前保留旧密钥。
 - 原书默认放在私有 Docker 卷。接入私有 S3 兼容桶时配置 `SHUBAN_BUCKET`、`SHUBAN_S3_ENDPOINT`、`AWS_DEFAULT_REGION` 和受限的存储访问凭据。禁用公开访问，允许受控的读写、列举和回收。在新桶上单独验证上传、读取、备份与恢复。
 - 首版默认每账号每天 10 次新增上传、总容量 512 MiB、每天 100 个问题、同时 2 个任务、平台每日 200,000 Token。可在管理站的 Limits 修改。单文件 64 MiB，解压总量 384 MiB，最多 15,000 个条目，解析限时 60 秒。个人密钥测试每天 20 次。上述参数是试运行初值，尚未按生产流量标定。
-- 平台问题先预留 32,000 Token，输出请求上限 2,048 Token，收到用量后用实际值替换预留。预留是预算估计，不保证每个供应商分词后的精确上限。个人 Key 只记用量，平台扣减恒为零。未返回用量时暂保留预留，按供应商账单核销。
+- 平台按策略最大调用次数预留，每步 32,000 Token，默认最多一步，每次回答请求输出上限 2,048 Token，收到用量后用实际值替换预留。预留是预算估计，不保证每个供应商分词后的精确上限。个人 Key 只记用量，平台扣减恒为零。未返回用量时暂保留预留，按供应商账单核销。
 
 ## 3. 日常运维
 
@@ -52,9 +62,9 @@ docker compose --env-file deploy/shuban.env exec web python manage.py clearsessi
 ```
 
 - `queue_status` 输出任务分布、最长排队时长、过期租约、索引块数、近千次完成问答的延迟和未结算数。服务日志可按任务编号或调用编号追踪。分别关注 `http`、`claim`、`index_batch`、`inference`、`answer_error` 和 `answer_complete`。问题、分段原文和密钥不写入这些事件。
-- 模型服务异常时先检查内网推理进程、权重挂载、访问令牌和供应商状态。已提交的章节仍可阅读。修复后在界面重试失败索引。问答显示「结果待核实」时禁止直接重发，核对 Usage 的调用编号、时间、供应商和凭据版本。在确认账单后执行 `python manage.py reconcile 调用UUID --tokens 实际用量`，确认未收费才填 0。该命令不会生成新回答。
+- 内网 BGE 的 `GET /healthz` 返回 204 代表调度线程存活，权重在首次请求时加载。模型服务异常时先检查内网推理进程、权重挂载、访问令牌和供应商状态。已提交的章节仍可阅读。修复后在界面重试失败索引。问答显示「结果待核实」时禁止直接重发，核对 Usage 的调用编号、时间、供应商和凭据版本。在确认账单后执行 `python manage.py reconcile 调用UUID --tokens 实际用量`，确认未收费才填 0。该命令不会生成新回答。
 - `cleanup_library` 默认只盘点，上面的 30 天是示例。确认保留期和备份后，追加 `--apply` 执行。删除书籍前重新检查所有活跃条目、建库租约和在途调用。已移除条目的费用记录独立保留。定期运行清理和 `clearsessions`，按自己的保留政策安排调度。
-- 部署新版本前停止写入并备份。更新前端后运行 `npm --prefix frontend ci`、`npm --prefix frontend run build`。重新构建 web 和 bge 镜像，先运行 `init`，再滚动更新。建库规则或权重变更时同步递增 `CURRENT_INDEX_VERSION`。重新上传同一文件可创建新版本任务。正文坐标不一致时需人工核对。
+- 部署新版本前停止写入并备份。更新前端后运行 `npm --prefix frontend ci`、`npm --prefix frontend run build`。重新构建 web 和 bge 镜像，先运行 `init`。仅在表结构兼容时滚动更新。建库规则或权重变更时同步递增 `CURRENT_INDEX_VERSION`。重新上传同一文件可创建新版本任务。正文坐标不一致时需人工核对。
 
 ## 4. 可选的单机书架迁移
 
@@ -127,7 +137,7 @@ export SHUBAN_LOCAL=1
 ```bash
 .venv/bin/python manage.py check
 .venv/bin/python manage.py makemigrations --check --dry-run
-.venv/bin/python manage.py test shuban tests
+.venv/bin/python manage.py test backend tests
 pyright
 npm --prefix frontend run typecheck
 npm --prefix frontend test
